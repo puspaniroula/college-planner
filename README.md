@@ -1,0 +1,59 @@
+# College Planner
+
+Helps parents compare colleges on what they are likely to cost, not just the sticker price.
+Live app: https://puspaniroula.github.io/college-planner/
+
+## Version 1
+
+- Missouri public and private non-profit colleges (2-year and 4-year)
+- Net price (overall or by family income), in-state and out-of-state tuition
+- Graduation rate, biggest majors
+- For a chosen major: degrees awarded in a year, by program
+- Cost breakdown: tuition, housing, books, other costs, and grants
+- Compare up to three colleges side by side
+- Works on phone and desktop screens
+
+## Run it
+
+From this folder:
+
+    python3 -m http.server 8000 --bind 127.0.0.1
+
+Then open http://localhost:8000.
+
+## Update the data
+
+    python3 fetch_colleges.py          # Missouri
+    python3 fetch_colleges.py IL       # another state (replaces the Missouri data)
+
+Get a free key at https://api.data.gov/signup/ and set `SCORECARD_API_KEY` if the shared demo key
+is rate-limited. Never commit the key.
+
+## Limits
+
+- Net price is an average for past students who received federal aid; at public colleges it covers
+  in-state students only. It is not an estimate for a particular family.
+- No scholarship or financial aid estimates yet.
+- Data comes from the U.S. Department of Education's College Scorecard and lags by a year or more.
+
+## No pay figures, on purpose
+
+College Scorecard's pay data is for people who graduated years ago, so showing it could mislead.
+The app links to the Bureau of Labor Statistics and Missouri's MERIC instead.
+
+## Privacy
+
+No accounts and no server storing data. Filter choices and selected colleges stay in the browser.
+Do not commit any family's financial details.
+
+## Feedback questions for parents
+
+1. What worried you most about paying for college?
+2. What in the app was confusing?
+3. What's missing?
+
+## Next
+
+1. Aid estimate from income, savings and 529
+2. Scholarship comparison over four years
+3. Year-by-year checklist, including Missouri's A+ Scholarship and Bright Flight

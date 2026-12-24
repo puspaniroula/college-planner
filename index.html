@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>College Planner</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #17202a; --muted: #5d6b7a;
+    --line: #dde2e8; --accent: #1d5fd1; --accent-soft: #e8f0fd;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161b; --card: #1b2128; --text: #e8edf2; --muted: #9aa8b7;
+      --line: #2d3742; --accent: #7aa7f5; --accent-soft: #1f2d45;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.45 system-ui, -apple-system, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px 16px 96px; }
+  h1 { font-size: 1.5rem; margin: 8px 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); font-size: .875rem; }
+  .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+             gap: 10px; margin: 16px 0; }
+  label { display: block; font-size: .8rem; color: var(--muted); }
+  input, select, button { font: inherit; color: var(--text); background: var(--card);
+                          border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+  input, select { width: 100%; margin-top: 3px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .price { font-size: 1.5rem; font-weight: 600; margin: 10px 0 0; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 10px 0; font-size: .9rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; }
+  .links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .9rem; }
+  .links button { margin-left: auto; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
+         border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+         display: flex; gap: 10px; justify-content: center; align-items: center; }
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  td, thead th { min-width: 130px; }
+  tbody th { position: sticky; left: 0; background: var(--card); color: var(--muted);
+             font-weight: 500; width: 120px; min-width: 110px; }
+  footer { margin-top: 24px; }
+  details { margin: 10px 0; font-size: .9rem; }
+  summary { cursor: pointer; color: var(--accent); padding: 4px 0; }
+  details h3 { font-size: .85rem; margin: 10px 0 0; }
+  details dl { margin: 4px 0; }
+  .biggest { background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: .9rem; }
+  .biggest h3 { font-size: .85rem; margin: 0; }
+  .biggest dl { margin: 4px 0 0; }
+  .program { margin: 6px 0; }
+  .total { font-weight: 600; border-top: 1px solid var(--line); padding-top: 3px; color: var(--text); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>College Planner</h1>
+  <div class="muted" id="subtitle"></div>
+
+  <section id="browse">
+    <div class="filters">
+      <label>Search by name or city
+        <input type="search" id="search">
+      </label>
+      <label>Major
+        <select id="major"><option value="">Any major</option></select>
+      </label>
+      <label>Type
+        <select id="type">
+          <option value="">All colleges</option>
+          <option value="public4">Public 4-year</option>
+          <option value="private4">Private 4-year</option>
+          <option value="two">2-year</option>
+        </select>
+      </label>
+      <label>Family income (for net price)
+        <select id="income">
+          <option value="">All families (average)</option>
+          <option value="0">$0 – $30,000</option>
+          <option value="1">$30,001 – $48,000</option>
+          <option value="2">$48,001 – $75,000</option>
+          <option value="3">$75,001 – $110,000</option>
+          <option value="4">Over $110,000 (highest group reported)</option>
+        </select>
+      </label>
+      <label>Sort by
+        <select id="sort">
+          <option value="price">Net price, lowest first</option>
+          <option value="graduation">Most students graduating, first</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+    </div>
+    <p class="muted">Curious about pay? Look up a career in the
+      <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>.</p>
+    <p class="muted" id="count" aria-live="polite"></p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section id="compare" hidden>
+    <p><button id="back">← Back to all colleges</button></p>
+    <div class="table-wrap"><table id="table"></table></div>
+  </section>
+
+  <footer class="muted">
+    <h2>What do these numbers mean?</h2>
+    <p><strong>Net price per year.</strong> Tuition, fees, books, housing and food for one year, minus grants and
+    scholarships. It is an average for past students who received federal aid, and at public colleges it covers
+    Missouri (in-state) students only. It is not your family's price: use each college's price calculator.</p>
+    <p><strong>Family income over $110,000.</strong> This is the highest group the federal data reports, so $120,000
+    and $300,000 families are averaged together. Income still matters above $110,000: need-based aid usually keeps
+    shrinking, so a family well above it may pay more than the figure shown. Merit scholarships depend mainly on
+    the student's record. Use the college's price calculator for your own income.</p>
+    <p><strong>Graduate within 6 years.</strong> Of every 100 new full-time students, how many finish a degree at
+    that college within 6 years (3 years at 2-year colleges).</p>
+    <p><strong>Why 6 years and not 4?</strong> It is the standard federal measure: one and a half times the normal
+    length. Many students take longer than 4 years, for example after changing major, taking fewer classes or
+    working. It does not mean a degree takes 6 years. The other students did not all drop out: some transfer and
+    finish elsewhere, and some are still studying. Ask each college for its 4-year rate too, because extra years
+    cost more.</p>
+    <p><strong>Degrees that are in a major.</strong> "8 in every 100" for Psychology means that of every 100 degrees
+    the college awards, 8 are in Psychology and 92 are in other subjects. It does <em>not</em> mean only 8 students
+    out of 100 graduated. It shows how big the subject is there, not how good it is.</p>
+    <p><strong>Biggest majors here.</strong> The three subject areas with the most degrees at that college. Biggest
+    does not mean best or most famous.</p>
+    <p><strong>Graduates in one year.</strong> How many degrees the program awarded in the latest year reported.</p>
+    <p><strong>Why is there no pay figure?</strong> The federal pay figures by college are several years old and
+    could mislead, so they are left out. To check pay for a career yourself, see the U.S. Bureau of Labor
+    Statistics' <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>
+    or, for Missouri, <a href="https://meric.mo.gov/" target="_blank" rel="noopener">MERIC</a>. Check the year shown
+    with any figure.</p>
+    <p><strong>Not reported.</strong> No figure is available, often because the group is small.</p>
+    <p>Source: U.S. Department of Education, <a href="https://collegescorecard.ed.gov/">College Scorecard</a>.
+    Figures lag by a year or more. Your choices are saved only in this browser.</p>
+  </footer>
+</main>
+
+<div class="bar" id="bar" hidden>
+  <span id="picked"></span>
+  <button class="primary" id="show">Compare</button>
+  <button id="clear">Clear</button>
+</div>
+
+<script src="colleges.js"></script>
+<script>
+(function () {
+  var MAX_PICKS = 3;
+  var $ = function (id) { return document.getElementById(id); };
+  var data = window.COLLEGE_DATA;
+
+  if (!data) {
+    $('subtitle').textContent = 'No college data yet. Run "python3 fetch_colleges.py", then reload.';
+    $('browse').hidden = true;
+    return;
+  }
+
+  // Saved choices are optional: some browsers block storage for local files.
+  function load(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  var picks = load('picks', []).filter(function (id) {
+    return data.colleges.some(function (c) { return c.id === id; });
+  });
+
+  function el(tag, text, attrs) {
+    var node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = text;
+    for (var name in attrs || {}) node.setAttribute(name, attrs[name]);
+    return node;
+  }
+  function link(label, url) {
+    return el('a', label, { href: url, target: '_blank', rel: 'noopener' });
+  }
+  function money(n) { return n === null ? 'Not reported' : '$' + Math.round(n).toLocaleString('en-US'); }
+  function percent(n) { return n === null ? 'Not reported' : Math.round(n * 100) + '%'; }
+
+  function netPrice(c) {
+    var level = $('income').value;
+    return level === '' ? c.netPrice : c.netByIncome[Number(level)];
+  }
+  function share(c, major) {
+    var found = c.majors.find(function (m) { return m[0] === major; });
+    return found ? found[1] : 0;
+  }
+  function sharePercent(n) { return n < 0.01 ? 'under 1%' : percent(n); }
+  function kind(c) {
+    return (c.public ? 'Public' : 'Private') + ' · ' + c.years + '-year';
+  }
+  function inHundred(n) { return n < 0.01 ? 'Fewer than 1 in 100' : Math.round(n * 100) + ' in every 100'; }
+  function campusTotal(c) {
+    var parts = [c.tuitionIn, c.housing, c.books, c.other];
+    return parts.indexOf(null) >= 0 ? null : parts.reduce(function (a, b) { return a + b; });
+  }
+  function grants(c) {
+    return c.sticker === null || netPrice(c) === null ? null : c.sticker - netPrice(c);
+  }
+  function minus(n) { return n === null ? 'Not reported' : '− ' + money(n); }
+  function breakdown(c) {
+    var box = el('details');
+    box.append(el('summary', 'Break down the cost'));
+    box.append(el('h3', 'Living on campus, one year, before aid'));
+    box.append(facts([
+      ['Tuition and fees (in-state)', money(c.tuitionIn)],
+      ['Housing and food', money(c.housing)],
+      ['Books and supplies', money(c.books)],
+      ['Travel and personal', money(c.other)],
+      ['Total', money(campusTotal(c)), 'total']
+    ]));
+    box.append(el('h3', 'How the net price is worked out'));
+    box.append(facts([
+      ['Average cost before aid', money(c.sticker)],
+      ['Grants and scholarships (about)', minus(grants(c))],
+      ['Net price', money(netPrice(c)), 'total']
+    ]));
+    box.append(el('div', 'The average cost can differ from the on-campus total, for example when many students ' +
+                         'live at home.', { class: 'muted' }));
+    return box;
+  }
+  function programsIn(c, major) {
+    return (c.programs || []).filter(function (p) { return p[0] === major; });
+  }
+  function graduates(n) { return n === null ? 'Not reported' : String(n); }
+  function finishers(c) {
+    return c.graduation === null ? 'Not reported' : Math.round(c.graduation * 100) + ' in 100';
+  }
+  function programList(c, major) {
+    var list = el('div');
+    var found = programsIn(c, major);
+    if (!found.length) list.append(el('div', 'No program figures reported', { class: 'muted' }));
+    found.forEach(function (p) {
+      var item = el('div', null, { class: 'program' });
+      item.append(el('strong', p[1]), facts([['Graduates in one year', graduates(p[2])]]));
+      list.append(item);
+    });
+    return list;
+  }
+  function topMajors(c) {
+    return c.majors.slice(0, 3).map(function (m) { return m[0] + ' ' + sharePercent(m[1]); }).join(', ') || 'Not reported';
+  }
+
+  function matches(c) {
+    var text = $('search').value.trim().toLowerCase();
+    var type = $('type').value;
+    var major = $('major').value;
+    if (text && (c.name + ' ' + c.city).toLowerCase().indexOf(text) < 0) return false;
+    if (type === 'two' && c.years !== 2) return false;
+    if (type === 'public4' && !(c.public && c.years === 4)) return false;
+    if (type === 'private4' && !(!c.public && c.years === 4)) return false;
+    return !major || share(c, major) > 0;
+  }
+
+  function compareBy(key) {
+    return function (a, b) {
+      if (key === 'name') return a.name.localeCompare(b.name);
+      var value = key === 'price' ? netPrice : function (c) { return c[key]; };
+      var x = value(a), y = value(b);
+      if (x === null || y === null) return (x === null) - (y === null);  // missing values last
+      return key === 'price' ? x - y : y - x;
+    };
+  }
+
+  function facts(rows) {
+    var list = el('dl');
+    rows.forEach(function (row) {
+      var attrs = row[2] ? { class: row[2] } : {};
+      list.append(el('dt', row[0], attrs), el('dd', row[1], attrs));
+    });
+    return list;
+  }
+
+  function biggestMajors(c) {
+    var box = el('div', null, { class: 'biggest' });
+    box.append(el('h3', 'Biggest majors here'));
+    if (!c.majors.length) box.append(el('div', 'Not reported', { class: 'muted' }));
+    else box.append(facts(c.majors.slice(0, 3).map(function (m) { return [m[0], inHundred(m[1])]; })));
+    return box;
+  }
+  function card(c) {
+    var node = el('article', null, { class: 'card' });
+    var major = $('major').value;
+    var picked = picks.indexOf(c.id) >= 0;
+
+    node.append(el('h2', c.name), el('div', c.city + ' · ' + kind(c), { class: 'muted' }));
+    node.append(el('div', money(netPrice(c)), { class: 'price' }), el('div', 'net price per year', { class: 'muted' }));
+
+    node.append(biggestMajors(c));
+
+    var rows = [
+      ['In-state tuition', money(c.tuitionIn)],
+      ['Out-of-state tuition', money(c.tuitionOut)],
+      ['Graduate within ' + c.years * 1.5 + ' years', finishers(c)]
+    ];
+    if (major) rows.push(['Degrees that are in ' + major, inHundred(share(c, major))]);
+    node.append(facts(rows));
+    if (major) {
+      var box = el('details');
+      box.append(el('summary', major + ': programs'), programList(c, major));
+      node.append(box);
+    }
+    node.append(breakdown(c));
+
+    var links = el('div', null, { class: 'links' });
+    if (c.calculator) links.append(link('Price calculator', c.calculator));
+    if (c.url) links.append(link('Website', c.url));
+    var button = el('button', picked ? 'Added ✓' : 'Compare', {
+      type: 'button', 'aria-pressed': picked, 'data-id': c.id, 'aria-label': 'Compare ' + c.name
+    });
+    button.disabled = !picked && picks.length >= MAX_PICKS;
+    button.addEventListener('click', function () { toggle(c.id); });
+    links.append(button);
+    node.append(links);
+    return node;
+  }
+
+  function render() {
+    var list = data.colleges.filter(matches).sort(compareBy($('sort').value));
+    $('cards').replaceChildren.apply($('cards'), list.map(card));
+    $('count').textContent = list.length ? list.length + ' colleges' : 'No colleges match these filters.';
+    renderBar();
+  }
+
+  function renderBar() {
+    $('bar').hidden = !picks.length || !$('compare').hidden;
+    $('picked').textContent = picks.length + ' of ' + MAX_PICKS + ' selected';
+    $('show').disabled = picks.length < 2;
+  }
+
+  function toggle(id) {
+    var at = picks.indexOf(id);
+    if (at >= 0) picks.splice(at, 1);
+    else if (picks.length < MAX_PICKS) picks.push(id);
+    save('picks', picks);
+    render();
+    var again = document.querySelector('button[data-id="' + id + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
+
+  function renderTable() {
+    var chosen = picks.map(function (id) {
+      return data.colleges.find(function (c) { return c.id === id; });
+    });
+    var rows = [
+      ['Type', function (c) { return kind(c) + ', ' + c.city; }],
+      ['Net price per year' + ($('income').value === '' ? '' : ' (your income range)'), function (c) { return money(netPrice(c)); }],
+      ['Net price for the whole degree*', function (c) {
+        var price = netPrice(c);
+        return price === null ? 'Not reported' : money(price * c.years) + ' (' + c.years + ' years)';
+      }],
+      ['Average cost before aid', function (c) { return money(c.sticker); }],
+      ['Grants and scholarships (about)', function (c) { return minus(grants(c)); }],
+      ['Housing and food on campus', function (c) { return money(c.housing); }],
+      ['Books and supplies', function (c) { return money(c.books); }],
+      ['Travel and personal', function (c) { return money(c.other); }],
+      ['Total on campus before aid (in-state)', function (c) { return money(campusTotal(c)); }],
+      ['In-state tuition', function (c) { return money(c.tuitionIn); }],
+      ['Out-of-state tuition', function (c) { return money(c.tuitionOut); }],
+      ['Admission rate', function (c) { return percent(c.admission); }],
+      ['Students who start and graduate here', function (c) {
+        return finishers(c) + (c.graduation === null ? '' : ', within ' + c.years * 1.5 + ' years');
+      }],
+      ['Typical federal loan debt', function (c) { return money(c.debt); }],
+      ['Students', function (c) { return c.students === null ? 'Not reported' : c.students.toLocaleString('en-US'); }],
+      ['Largest majors', topMajors]
+    ];
+    var major = $('major').value;
+    if (major) rows.push(['Degrees that are in ' + major, function (c) { return share(c, major) ? inHundred(share(c, major)) : 'None reported'; }]);
+
+    if (major) rows.push([major + ': programs', function (c) { return programList(c, major); }]);
+
+    var head = el('thead'), headRow = el('tr');
+    headRow.append(el('td', ''));
+    chosen.forEach(function (c) { headRow.append(el('th', c.name, { scope: 'col' })); });
+    head.append(headRow);
+
+    var body = el('tbody');
+    rows.forEach(function (row) {
+      var line = el('tr');
+      line.append(el('th', row[0], { scope: 'row' }));
+      chosen.forEach(function (c) {
+        var value = row[1](c), cell = el('td');
+        cell.append(value);  // text or an element
+        line.append(cell);
+      });
+      body.append(line);
+    });
+    var last = el('tr');
+    last.append(el('th', 'Your estimate', { scope: 'row' }));
+    chosen.forEach(function (c) {
+      var cell = el('td');
+      if (c.calculator) cell.append(link('Price calculator', c.calculator));
+      else cell.textContent = 'See college website';
+      last.append(cell);
+    });
+    body.append(last);
+    $('table').replaceChildren(head, body);
+  }
+
+  var note = el('p', '*Today’s yearly net price times the normal number of years. It ignores price increases, ' +
+                'extra terms and aid that is not renewed.', { class: 'muted' });
+  $('compare').append(note);
+
+  function showCompare(on) {
+    if (on) renderTable();
+    $('compare').hidden = !on;
+    $('browse').hidden = on;
+    renderBar();
+    window.scrollTo(0, 0);
+  }
+
+  // Set up
+  var majors = new Set();
+  data.colleges.forEach(function (c) { c.majors.forEach(function (m) { majors.add(m[0]); }); });
+  Array.from(majors).sort().forEach(function (m) { $('major').append(el('option', m, { value: m })); });
+
+  $('subtitle').textContent = data.colleges.length + ' public and private non-profit colleges in ' +
+    (data.state === 'MO' ? 'Missouri' : data.state) + ' · data downloaded ' + data.fetched;
+
+  ['search', 'major', 'type', 'income', 'sort'].forEach(function (id) {
+    var saved = load('filters', {})[id];
+    if (saved !== undefined && id !== 'search') $(id).value = saved;
+    if ($(id).tagName === 'SELECT' && $(id).selectedIndex < 0) $(id).selectedIndex = 0;
+    $(id).addEventListener('input', function () {
+      save('filters', { major: $('major').value, type: $('type').value,
+                        income: $('income').value, sort: $('sort').value });
+      render();
+    });
+  });
+  $('show').addEventListener('click', function () { showCompare(true); });
+  $('back').addEventListener('click', function () { showCompare(false); });
+  $('clear').addEventListener('click', function () {
+    picks = []; save('picks', picks); render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

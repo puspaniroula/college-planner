@@ -5,7 +5,8 @@ Live app: https://puspaniroula.github.io/college-planner/
 
 ## Version 1
 
-- Missouri public and private non-profit colleges (2-year and 4-year)
+- Public and private non-profit colleges (2-year and 4-year), by state
+- For public colleges outside your state, shows out-of-state tuition instead of net price
 - Net price (overall or by family income), in-state and out-of-state tuition
 - Graduation rate, biggest majors
 - For a chosen major: degrees awarded in a year, by program
@@ -23,11 +24,10 @@ Then open http://localhost:8000.
 
 ## Update the data
 
-    python3 fetch_colleges.py          # Missouri
-    python3 fetch_colleges.py IL       # another state (replaces the Missouri data)
+    python3 fetch_colleges.py          # all 50 states and D.C., into data/
 
 Get a free key at https://api.data.gov/signup/ and set `SCORECARD_API_KEY` if the shared demo key
-is rate-limited. Never commit the key.
+is rate-limited (the full download needs it). Never commit the key.
 
 ## Limits
 

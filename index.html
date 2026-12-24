@@ -70,6 +70,12 @@
 
   <section id="browse">
     <div class="filters">
+      <label>We live in
+        <select id="home"></select>
+      </label>
+      <label>Show colleges in
+        <select id="state"></select>
+      </label>
       <label>Search by name or city
         <input type="search" id="search">
       </label>
@@ -104,6 +110,7 @@
     </div>
     <p class="muted">Curious about pay? Look up a career in the
       <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>.</p>
+    <p class="muted" id="oos" hidden></p>
     <p class="muted" id="count" aria-live="polite"></p>
     <div class="cards" id="cards"></div>
   </section>
@@ -117,7 +124,10 @@
     <h2>What do these numbers mean?</h2>
     <p><strong>Net price per year.</strong> Tuition, fees, books, housing and food for one year, minus grants and
     scholarships. It is an average for past students who received federal aid, and at public colleges it covers
-    Missouri (in-state) students only. It is not your family's price: use each college's price calculator.</p>
+    students who live in that state. It is not your family's price: use each college's price calculator.</p>
+    <p><strong>Public colleges in another state.</strong> Students from elsewhere usually pay much more, and the
+    federal data has no net price for them, so the app shows out-of-state tuition instead. That is tuition and fees
+    only: no housing or food, and before any aid. Some colleges charge less to students from nearby states, so ask.</p>
     <p><strong>Family income over $110,000.</strong> This is the highest group the federal data reports, so $120,000
     and $300,000 families are averaged together. Income still matters above $110,000: need-based aid usually keeps
     shrinking, so a family well above it may pay more than the figure shown. Merit scholarships depend mainly on
@@ -140,7 +150,7 @@
     Statistics' <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>
     or, for Missouri, <a href="https://meric.mo.gov/" target="_blank" rel="noopener">MERIC</a>. Check the year shown
     with any figure.</p>
-    <p><strong>How current are costs?</strong> They run behind. In a December 2026 check of three colleges, the
+    <p><strong>How current are costs?</strong> They run behind. In a December 2026 check of three Missouri colleges, the
     app's tuition was about 4% lower than the 2026-27 price on the college's website. Net price can also differ a
     lot between federal sources, because they average different groups of students. Confirm on the college's site.</p>
     <p><strong>Not reported.</strong> No figure is available, often because the group is small.</p>
@@ -155,18 +165,46 @@
   <button id="clear">Clear</button>
 </div>
 
-<script src="colleges.js"></script>
+<script src="data/states.js"></script>
 <script>
 (function () {
   var MAX_PICKS = 3;
   var $ = function (id) { return document.getElementById(id); };
-  var data = window.COLLEGE_DATA;
+  var index = window.COLLEGE_INDEX;
+  var STATE_NAMES = {
+    AL:'Alabama', AK:'Alaska', AZ:'Arizona', AR:'Arkansas', CA:'California', CO:'Colorado', CT:'Connecticut',
+    DE:'Delaware', DC:'District of Columbia', FL:'Florida', GA:'Georgia', HI:'Hawaii', ID:'Idaho', IL:'Illinois',
+    IN:'Indiana', IA:'Iowa', KS:'Kansas', KY:'Kentucky', LA:'Louisiana', ME:'Maine', MD:'Maryland',
+    MA:'Massachusetts', MI:'Michigan', MN:'Minnesota', MS:'Mississippi', MO:'Missouri', MT:'Montana',
+    NE:'Nebraska', NV:'Nevada', NH:'New Hampshire', NJ:'New Jersey', NM:'New Mexico', NY:'New York',
+    NC:'North Carolina', ND:'North Dakota', OH:'Ohio', OK:'Oklahoma', OR:'Oregon', PA:'Pennsylvania',
+    RI:'Rhode Island', SC:'South Carolina', SD:'South Dakota', TN:'Tennessee', TX:'Texas', UT:'Utah',
+    VT:'Vermont', VA:'Virginia', WA:'Washington', WV:'West Virginia', WI:'Wisconsin', WY:'Wyoming'
+  };
 
-  if (!data) {
+  if (!index) {
     $('subtitle').textContent = 'No college data yet. Run "python3 fetch_colleges.py", then reload.';
     $('browse').hidden = true;
     return;
   }
+
+  // Each state's colleges are in their own file, loaded the first time they are needed.
+  function loadState(code) {
+    window.STATE_DATA = window.STATE_DATA || {};
+    if (window.STATE_DATA[code]) return Promise.resolve(window.STATE_DATA[code]);
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = 'data/' + code + '.js';
+      script.onload = function () { resolve(window.STATE_DATA[code]); };
+      script.onerror = function () { script.remove(); reject(new Error(code)); };
+      document.head.append(script);
+    });
+  }
+  function find(pick) {
+    return ((window.STATE_DATA || {})[pick.state] || []).find(function (c) { return c.id === pick.id; });
+  }
+  function pickedAt(id) { return picks.map(function (p) { return p.id; }).indexOf(id); }
+  function outOfState(c) { return c.public && c.state !== $('home').value; }
 
   // Saved choices are optional: some browsers block storage for local files.
   function load(key, fallback) {
@@ -176,9 +214,10 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
 
-  var picks = load('picks', []).filter(function (id) {
-    return data.colleges.some(function (c) { return c.id === id; });
-  });
+  // Earlier versions saved only the id, and only had Missouri.
+  var picks = load('picks', []).map(function (p) { return typeof p === 'number' ? { id: p, state: 'MO' } : p; })
+    .filter(function (p) { return index.states[p.state]; });
+  var shown = [];  // colleges in the chosen state
 
   function el(tag, text, attrs) {
     var node = document.createElement(tag);
@@ -193,6 +232,7 @@
   function percent(n) { return n === null ? 'Not reported' : Math.round(n * 100) + '%'; }
 
   function netPrice(c) {
+    if (outOfState(c)) return null;  // the federal figure is for residents only
     var level = $('income').value;
     return level === '' ? c.netPrice : c.netByIncome[Number(level)];
   }
@@ -205,12 +245,13 @@
     return (c.public ? 'Public' : 'Private') + ' · ' + c.years + '-year';
   }
   function inHundred(n) { return n < 0.01 ? 'Fewer than 1 in 100' : Math.round(n * 100) + ' in every 100'; }
+  function tuition(c) { return outOfState(c) ? c.tuitionOut : c.tuitionIn; }
   function campusTotal(c) {
-    var parts = [c.tuitionIn, c.housing, c.books, c.other];
+    var parts = [tuition(c), c.housing, c.books, c.other];
     return parts.indexOf(null) >= 0 ? null : parts.reduce(function (a, b) { return a + b; });
   }
   function grants(c) {
-    return c.sticker === null || netPrice(c) === null ? null : c.sticker - netPrice(c);
+    return outOfState(c) || c.sticker === null || netPrice(c) === null ? null : c.sticker - netPrice(c);
   }
   function minus(n) { return n === null ? 'Not reported' : '− ' + money(n); }
   function breakdown(c) {
@@ -218,12 +259,13 @@
     box.append(el('summary', 'Break down the cost'));
     box.append(el('h3', 'Living on campus, one year, before aid'));
     box.append(facts([
-      ['Tuition and fees (in-state)', money(c.tuitionIn)],
+      ['Tuition and fees (' + (outOfState(c) ? 'out-of-state' : 'in-state') + ')', money(tuition(c))],
       ['Housing and food', money(c.housing)],
       ['Books and supplies', money(c.books)],
       ['Travel and personal', money(c.other)],
       ['Total', money(campusTotal(c)), 'total']
     ]));
+    if (outOfState(c)) return box;
     box.append(el('h3', 'How the net price is worked out'));
     box.append(facts([
       ['Average cost before aid', money(c.sticker)],
@@ -296,10 +338,13 @@
   function card(c) {
     var node = el('article', null, { class: 'card' });
     var major = $('major').value;
-    var picked = picks.indexOf(c.id) >= 0;
+    var picked = pickedAt(c.id) >= 0;
 
     node.append(el('h2', c.name), el('div', c.city + ' · ' + kind(c), { class: 'muted' }));
-    node.append(el('div', money(netPrice(c)), { class: 'price' }), el('div', 'net price per year', { class: 'muted' }));
+    var away = outOfState(c);
+    node.append(el('div', money(away ? c.tuitionOut : netPrice(c)), { class: 'price' }),
+                el('div', away ? 'out-of-state tuition and fees per year, before aid. Housing not included.'
+                               : 'net price per year', { class: 'muted' }));
 
     node.append(biggestMajors(c));
 
@@ -324,14 +369,18 @@
       type: 'button', 'aria-pressed': picked, 'data-id': c.id, 'aria-label': 'Compare ' + c.name
     });
     button.disabled = !picked && picks.length >= MAX_PICKS;
-    button.addEventListener('click', function () { toggle(c.id); });
+    button.addEventListener('click', function () { toggle(c); });
     links.append(button);
     node.append(links);
     return node;
   }
 
   function render() {
-    var list = data.colleges.filter(matches).sort(compareBy($('sort').value));
+    var list = shown.filter(matches).sort(compareBy($('sort').value));
+    var other = $('state').value !== $('home').value;
+    $('oos').hidden = !other;
+    $('oos').textContent = other ? 'Public colleges here show out-of-state tuition, not net price, because you ' +
+      'live in another state.' + ($('sort').value === 'price' ? ' They are listed after private colleges.' : '') : '';
     $('cards').replaceChildren.apply($('cards'), list.map(card));
     $('count').textContent = list.length ? list.length + ' colleges' : 'No colleges match these filters.';
     renderBar();
@@ -343,33 +392,35 @@
     $('show').disabled = picks.length < 2;
   }
 
-  function toggle(id) {
-    var at = picks.indexOf(id);
+  function toggle(c) {
+    var at = pickedAt(c.id);
     if (at >= 0) picks.splice(at, 1);
-    else if (picks.length < MAX_PICKS) picks.push(id);
+    else if (picks.length < MAX_PICKS) picks.push({ id: c.id, state: c.state });
     save('picks', picks);
     render();
-    var again = document.querySelector('button[data-id="' + id + '"]');
+    var again = document.querySelector('button[data-id="' + c.id + '"]');
     if (again) again.focus({ preventScroll: true });
   }
 
   function renderTable() {
-    var chosen = picks.map(function (id) {
-      return data.colleges.find(function (c) { return c.id === id; });
-    });
+    var chosen = picks.map(find).filter(Boolean);
     var rows = [
-      ['Type', function (c) { return kind(c) + ', ' + c.city; }],
-      ['Net price per year' + ($('income').value === '' ? '' : ' (your income range)'), function (c) { return money(netPrice(c)); }],
+      ['Type', function (c) { return kind(c) + ', ' + c.city + ', ' + c.state; }],
+      ['Net price per year' + ($('income').value === '' ? '' : ' (your income range)'), function (c) {
+        return outOfState(c) ? 'Not available out of state' : money(netPrice(c));
+      }],
       ['Net price for the whole degree*', function (c) {
         var price = netPrice(c);
-        return price === null ? 'Not reported' : money(price * c.years) + ' (' + c.years + ' years)';
+        return outOfState(c) ? 'Not available out of state' : price === null ? 'Not reported' : money(price * c.years) + ' (' + c.years + ' years)';
       }],
-      ['Average cost before aid', function (c) { return money(c.sticker); }],
-      ['Grants and scholarships (about)', function (c) { return minus(grants(c)); }],
+      ['Average cost before aid', function (c) { return outOfState(c) ? '—' : money(c.sticker); }],
+      ['Grants and scholarships (about)', function (c) { return outOfState(c) ? '—' : minus(grants(c)); }],
       ['Housing and food on campus', function (c) { return money(c.housing); }],
       ['Books and supplies', function (c) { return money(c.books); }],
       ['Travel and personal', function (c) { return money(c.other); }],
-      ['Total on campus before aid (in-state)', function (c) { return money(campusTotal(c)); }],
+      ['Total on campus before aid', function (c) {
+        return money(campusTotal(c)) + (outOfState(c) ? ' (out-of-state)' : '');
+      }],
       ['In-state tuition', function (c) { return money(c.tuitionIn); }],
       ['Out-of-state tuition', function (c) { return money(c.tuitionOut); }],
       ['Admission rate', function (c) { return percent(c.admission); }],
@@ -426,21 +477,47 @@
   }
 
   // Set up
-  var majors = new Set();
-  data.colleges.forEach(function (c) { c.majors.forEach(function (m) { majors.add(m[0]); }); });
-  Array.from(majors).sort().forEach(function (m) { $('major').append(el('option', m, { value: m })); });
+  function option(select, value, label) { $(select).append(el('option', label, { value: value })); }
+  Object.keys(index.states).sort(function (a, b) { return STATE_NAMES[a].localeCompare(STATE_NAMES[b]); })
+    .forEach(function (code) {
+      option('home', code, STATE_NAMES[code]);
+      option('state', code, STATE_NAMES[code]);
+    });
+  index.majors.forEach(function (m) { option('major', m, m); });
 
-  $('subtitle').textContent = data.colleges.length + ' public and private non-profit colleges in ' +
-    (data.state === 'MO' ? 'Missouri' : data.state) + ' · data downloaded ' + data.fetched;
+  var FILTERS = ['home', 'state', 'major', 'type', 'income', 'sort'];
+  var savedFilters = load('filters', {});
+  $('home').value = $('state').value = 'MO';
+  FILTERS.forEach(function (id) {
+    if (savedFilters[id] !== undefined) $(id).value = savedFilters[id];
+    if ($(id).selectedIndex < 0) $(id).selectedIndex = 0;
+  });
 
-  ['search', 'major', 'type', 'income', 'sort'].forEach(function (id) {
-    var saved = load('filters', {})[id];
-    if (saved !== undefined && id !== 'search') $(id).value = saved;
-    if ($(id).tagName === 'SELECT' && $(id).selectedIndex < 0) $(id).selectedIndex = 0;
-    $(id).addEventListener('input', function () {
-      save('filters', { major: $('major').value, type: $('type').value,
-                        income: $('income').value, sort: $('sort').value });
+  function saveFilters() {
+    var values = {};
+    FILTERS.forEach(function (id) { values[id] = $(id).value; });
+    save('filters', values);
+  }
+  function showState() {
+    var code = $('state').value;
+    shown = [];
+    $('cards').replaceChildren();
+    $('count').textContent = 'Loading…';
+    loadState(code).then(function (colleges) {
+      if ($('state').value !== code) return;  // the choice changed while loading
+      shown = colleges;
+      $('subtitle').textContent = colleges.length + ' public and private non-profit colleges in ' +
+        STATE_NAMES[code] + ' · data downloaded ' + index.fetched;
       render();
+    }).catch(function () {
+      $('count').textContent = 'Could not load ' + STATE_NAMES[code] + '. Check your connection and choose it again.';
+    });
+  }
+
+  FILTERS.concat('search').forEach(function (id) {
+    $(id).addEventListener('input', function () {
+      saveFilters();
+      if (id === 'state') showState(); else render();
     });
   });
   $('show').addEventListener('click', function () { showCompare(true); });
@@ -448,7 +525,11 @@
   $('clear').addEventListener('click', function () {
     picks = []; save('picks', picks); render();
   });
-  render();
+  // Colleges picked earlier may be in other states, so load those too.
+  Promise.all(picks.map(function (p) { return loadState(p.state).catch(function () {}); })).then(function () {
+    picks = picks.filter(find);
+    showState();
+  });
 })();
 </script>
 </body>

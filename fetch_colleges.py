@@ -1,9 +1,8 @@
 """Download college data from the U.S. Department of Education's College Scorecard.
 
-Writes colleges.js, which index.html reads.
+Writes data/states.js (an index) and one data/XX.js file per state, which index.html reads.
 
-    python3 fetch_colleges.py          # Missouri
-    python3 fetch_colleges.py IL       # another state
+    python3 fetch_colleges.py          # all 50 states and D.C.
 
 Uses the shared DEMO_KEY unless SCORECARD_API_KEY is set. DEMO_KEY allows only
 a few requests a day; a free personal key is at https://api.data.gov/signup/
@@ -13,6 +12,7 @@ import datetime
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -79,12 +79,16 @@ CIP_FAMILIES = {
 
 PROGRAM_FIELDS = ["code", "title", "credential.level", "counts.ipeds_awards2"]
 
+STATES = set("""AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV
+    NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY""".split())
+
 INCOME_LEVELS = ["0-30000", "30001-48000", "48001-75000", "75001-110000", "110001-plus"]
 
 BASE_FIELDS = [
     "id",
     "school.name",
     "school.city",
+    "school.state",
     "school.ownership",
     "school.degrees_awarded.predominant",
     "school.school_url",
@@ -112,16 +116,16 @@ def fields():
     return ",".join(wanted)
 
 
-def fetch_page(state, page, key):
+def fetch_page(page, key):
     query = urllib.parse.urlencode({
         "api_key": key,
-        "school.state": state,
         "school.operating": 1,
         "school.degrees_awarded.predominant": "2,3",  # mostly associate or bachelor's
         "school.ownership": "1,2",  # public and private non-profit
         "fields": fields(),
         "per_page": 100,
         "page": page,
+        "sort": "id",  # keeps pages from overlapping
     })
     with urllib.request.urlopen(f"{API}?{query}", timeout=60) as response:
         return json.load(response)
@@ -167,6 +171,7 @@ def to_college(row):
         "id": row["id"],
         "name": row["school.name"],
         "city": row["school.city"],
+        "state": row["school.state"],
         "public": public,
         "years": 2 if two_year else 4,
         "url": web_url(row.get("school.school_url")),
@@ -190,35 +195,48 @@ def to_college(row):
     }
 
 
+def write_js(path, prefix, value):
+    path.write_text(prefix + json.dumps(value, separators=(",", ":")) + ";\n")
+
+
 def main():
-    state = sys.argv[1].upper() if len(sys.argv) > 1 else "MO"
     key = os.environ.get("SCORECARD_API_KEY", "DEMO_KEY")
 
     rows, page = [], 0
     try:
         while True:
-            data = fetch_page(state, page, key)
+            data = fetch_page(page, key)
             rows += data["results"]
             page += 1
+            print(f"Downloaded {len(rows)} of {data['metadata']['total']}", flush=True)
             if not data["results"] or len(rows) >= data["metadata"]["total"]:
                 break
+            time.sleep(0.5)
     except urllib.error.HTTPError as error:
         sys.exit(f"College Scorecard returned {error.code} {error.reason}. "
-                 "If it says too many requests, set SCORECARD_API_KEY or try later.")
+                 "If it says too many requests, set SCORECARD_API_KEY or try later. Nothing was changed.")
     except urllib.error.URLError as error:
-        sys.exit(f"Could not reach College Scorecard: {error.reason}")
+        sys.exit(f"Could not reach College Scorecard: {error.reason}. Nothing was changed.")
 
-    if not rows:
-        sys.exit(f"No colleges found for state '{state}'. colleges.js was not changed.")
+    by_state = {}
+    for row in rows:
+        if row["school.state"] in STATES:
+            by_state.setdefault(row["school.state"], []).append(to_college(row))
+    if "MO" not in by_state:
+        sys.exit("The download looks incomplete. Nothing was changed.")
 
-    payload = {
-        "state": state,
+    folder = Path(__file__).with_name("data")
+    folder.mkdir(exist_ok=True)
+    for state, colleges in by_state.items():
+        colleges.sort(key=lambda c: c["name"])
+        write_js(folder / f"{state}.js",
+                 f'(window.STATE_DATA = window.STATE_DATA || {{}})["{state}"] = ', colleges)
+    write_js(folder / "states.js", "window.COLLEGE_INDEX = ", {
         "fetched": datetime.date.today().isoformat(),
-        "colleges": sorted((to_college(row) for row in rows), key=lambda c: c["name"]),
-    }
-    out = Path(__file__).with_name("colleges.js")
-    out.write_text("window.COLLEGE_DATA = " + json.dumps(payload, separators=(",", ":")) + ";\n")
-    print(f"Saved {len(rows)} colleges to {out.name}")
+        "majors": sorted(MAJORS.values()),
+        "states": {state: len(colleges) for state, colleges in sorted(by_state.items())},
+    })
+    print(f"Saved {sum(map(len, by_state.values()))} colleges in {len(by_state)} states to data/")
 
 
 if __name__ == "__main__":

@@ -51,6 +51,7 @@
   tbody th { position: sticky; left: 0; background: var(--card); color: var(--muted);
              font-weight: 500; width: 120px; min-width: 110px; }
   footer { margin-top: 24px; }
+  footer h3 { font-size: .9rem; margin: 18px 0 0; color: var(--text); }
   details { margin: 10px 0; font-size: .9rem; }
   summary { cursor: pointer; color: var(--accent); padding: 4px 0; }
   details h3 { font-size: .85rem; margin: 10px 0 0; }
@@ -62,6 +63,9 @@
   .total { font-weight: 600; border-top: 1px solid var(--line); padding-top: 3px; color: var(--text); }
   .notice { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px;
             padding: 8px 12px; font-size: .875rem; }
+  .hint { display: block; margin-top: 4px; }
+  select:disabled { opacity: .5; }
+  .same { margin: 4px 0 0; font-size: .875rem; font-weight: 600; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -103,6 +107,7 @@
           <option value="3">$75,001 – $110,000</option>
           <option value="4">Over $110,000 (highest group reported)</option>
         </select>
+        <span class="hint" id="income-hint" hidden></span>
       </label>
       <label>Sort by
         <select id="sort">
@@ -126,38 +131,37 @@
 
   <footer class="muted">
     <h2>What do these numbers mean?</h2>
+
+    <h3>Cost</h3>
     <p><strong>Net price per year.</strong> Tuition, fees, books, housing and food for one year, minus grants and
-    scholarships. It is an average for past students who received federal aid, and at public colleges it covers
-    students who live in that state. It is not your family's price: use each college's price calculator.</p>
-    <p><strong>Public colleges in another state.</strong> Students from elsewhere usually pay much more, and the
-    federal data has no net price for them, so the app shows out-of-state tuition instead. That is tuition and fees
-    only: no housing or food, and before any aid. Some colleges charge less to students from nearby states, so ask.</p>
-    <p><strong>Family income over $110,000.</strong> This is the highest group the federal data reports, so $120,000
-    and $300,000 families are averaged together. Income still matters above $110,000: need-based aid usually keeps
-    shrinking, so a family well above it may pay more than the figure shown. Merit scholarships depend mainly on
-    the student's record. Use the college's price calculator for your own income.</p>
-    <p><strong>Graduate within 6 years.</strong> Of every 100 new full-time students, how many finish a degree at
-    that college within 6 years (3 years at 2-year colleges).</p>
-    <p><strong>Why 6 years and not 4?</strong> It is the standard federal measure: one and a half times the normal
-    length. Many students take longer than 4 years, for example after changing major, taking fewer classes or
-    working. It does not mean a degree takes 6 years. The other students did not all drop out: some transfer and
-    finish elsewhere, and some are still studying. Ask each college for its 4-year rate too, because extra years
-    cost more.</p>
-    <p><strong>Degrees that are in a major.</strong> "8 in every 100" for Psychology means that of every 100 degrees
-    the college awards, 8 are in Psychology and 92 are in other subjects. It does <em>not</em> mean only 8 students
-    out of 100 graduated. It shows how big the subject is there, not how good it is.</p>
-    <p><strong>Biggest majors here.</strong> The three subject areas with the most degrees at that college. Biggest
-    does not mean best or most famous.</p>
-    <p><strong>Graduates in one year.</strong> How many degrees the program awarded in the latest year reported.</p>
-    <p><strong>Why is there no pay figure?</strong> The federal pay figures by college are several years old and
-    could mislead, so they are left out. To check pay for a career yourself, see the U.S. Bureau of Labor
-    Statistics' <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>
-    or, for Missouri, <a href="https://meric.mo.gov/" target="_blank" rel="noopener">MERIC</a>. Check the year shown
-    with any figure.</p>
-    <p><strong>How current are costs?</strong> They run behind. In a December 2026 check of three Missouri colleges, the
-    app's tuition was about 4% lower than the 2026-27 price on the college's website. Net price can also differ a
-    lot between federal sources, because they average different groups of students. Confirm on the college's site.</p>
+    scholarships. It is an average of what past students with federal aid paid, not your family's price.</p>
+    <p><strong>Public college in another state.</strong> You see out-of-state tuition and fees only, without housing,
+    food or aid. The list price is the same for every income, but what you pay may not be.</p>
+    <p><strong>Does family income matter out of state?</strong> Yes, for aid. A Pell Grant can be used in any state,
+    and some colleges give their own need or merit awards, or a discount for nearby states. The federal data does
+    not show these for out-of-state families, so the app cannot either. File the FAFSA, try the college's price
+    calculator, and ask the college.</p>
+    <p><strong>Income over $110,000.</strong> This is the highest group reported, so $120,000 and $300,000 families
+    are averaged together. Higher incomes usually get less need-based aid.</p>
+    <p><strong>A figure looks strange?</strong> Some groups have very few students, so an average can jump around,
+    even showing a lower price for a higher income. Confirm with the college.</p>
+
+    <h3>Students and majors</h3>
+    <p><strong>Graduate within 6 years.</strong> Of every 100 new full-time students, how many finish at that college
+    within 6 years (3 years at 2-year colleges). This is the standard federal measure, not the time a degree should
+    take. The others did not all drop out: some transfer or are still studying. Ask for the 4-year rate too.</p>
+    <p><strong>Biggest majors, and "8 in every 100".</strong> Of every 100 degrees the college awards, how many are in
+    that subject. It shows size, not quality, and not your chance of getting in.</p>
+    <p><strong>Graduates in one year.</strong> Degrees the program awarded in the latest year reported.</p>
+
+    <h3>About the data</h3>
+    <p><strong>How current is it?</strong> The date at the top is when we downloaded it. The figures are older. In a
+    December 2026 check of three Missouri colleges, tuition was about 4% lower than the 2026-27 price.</p>
+    <p><strong>Why no pay figures?</strong> The federal figures by college are several years old and could mislead.
+    Look up a career in the <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook
+    Handbook</a>.</p>
     <p><strong>Not reported.</strong> No figure is available, often because the group is small.</p>
+
     <h2 id="disclaimer">Disclaimer</h2>
     <p>This app is a free tool for general information and estimates only. It is not financial, tax, legal or
     admissions advice. Costs, aid, programs and rules change, and the data may be out of date, incomplete or wrong.
@@ -358,6 +362,8 @@
                 el('div', away ? 'out-of-state tuition and fees per year, before aid. Housing not included.'
                                : 'net price per year', { class: 'muted' }));
 
+    if (away) node.append(el('div', 'Same list price for all incomes. Aid may lower what you pay.', { class: 'same' }));
+
     node.append(biggestMajors(c));
 
     var rows = [
@@ -395,6 +401,15 @@
       'live in another state.' + ($('sort').value === 'price' ? ' They are listed after private colleges.' : '') : '';
     $('cards').replaceChildren.apply($('cards'), list.map(card));
     $('count').textContent = list.length ? list.length + ' colleges' : 'No colleges match these filters.';
+    // Say why the income menu has no effect, instead of letting it look broken.
+    var away = list.filter(outOfState).length;
+    var none = list.length > 0 && away === list.length;
+    var place = STATE_NAMES[$('state').value];
+    $('income').disabled = none;
+    $('income-hint').hidden = !away;
+    $('income-hint').textContent = none
+      ? 'Not used here. ' + place + ' public colleges charge your family out-of-state tuition. Aid may still lower what you pay.'
+      : 'Changes private colleges only, not ' + place + ' public colleges.';
     renderBar();
   }
 

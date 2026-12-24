@@ -60,6 +60,8 @@
   .biggest dl { margin: 4px 0 0; }
   .program { margin: 6px 0; }
   .total { font-weight: 600; border-top: 1px solid var(--line); padding-top: 3px; color: var(--text); }
+  .notice { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px;
+            padding: 8px 12px; font-size: .875rem; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -67,6 +69,8 @@
 <main>
   <h1>College Planner</h1>
   <div class="muted" id="subtitle"></div>
+  <p class="notice" role="note"><strong>For estimates only.</strong> Figures may be out of date or wrong, and are not
+    a quote or financial advice. Confirm with each college before deciding. <a href="#disclaimer">Full disclaimer</a></p>
 
   <section id="browse">
     <div class="filters">
@@ -154,6 +158,14 @@
     app's tuition was about 4% lower than the 2026-27 price on the college's website. Net price can also differ a
     lot between federal sources, because they average different groups of students. Confirm on the college's site.</p>
     <p><strong>Not reported.</strong> No figure is available, often because the group is small.</p>
+    <h2 id="disclaimer">Disclaimer</h2>
+    <p>This app is a free tool for general information and estimates only. It is not financial, tax, legal or
+    admissions advice. Costs, aid, programs and rules change, and the data may be out of date, incomplete or wrong.
+    Nothing here is a price quote, an aid offer or a promise of admission or scholarships. Check every figure with
+    the college and official sources, and talk to a qualified adviser before making decisions. You use this app at
+    your own risk, and its creator accepts no liability for decisions or losses based on it, as far as the law
+    allows.</p>
+    <p>This app is not affiliated with or endorsed by any college or government agency.</p>
     <p>Source: U.S. Department of Education, <a href="https://collegescorecard.ed.gov/">College Scorecard</a>.
     Figures lag by a year or more. Your choices are saved only in this browser.</p>
   </footer>

@@ -41,6 +41,12 @@ is rate-limited (the full download needs it). Never commit the key.
 College Scorecard's pay data is for people who graduated years ago, so showing it could mislead.
 The app links to the Bureau of Labor Statistics and Missouri's MERIC instead.
 
+## Disclaimer
+
+For general information and estimates only. Not financial, tax, legal or admissions advice. Data may be out of
+date or wrong; confirm with each college. No liability is accepted for decisions based on it, as far as the law
+allows. Not affiliated with or endorsed by any college or government agency.
+
 ## Privacy
 
 No accounts and no server storing data. Filter choices and selected colleges stay in the browser.

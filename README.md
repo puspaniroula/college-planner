@@ -49,7 +49,7 @@ allows. Not affiliated with or endorsed by any college or government agency.
 
 ## Privacy
 
-No accounts and no server storing data. Filter choices and selected colleges stay in the browser.
+No accounts and no server storing data. Nothing is saved: refreshing the page clears all choices.
 Do not commit any family's financial details.
 
 ## Feedback questions for parents

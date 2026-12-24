@@ -63,6 +63,7 @@
   .total { font-weight: 600; border-top: 1px solid var(--line); padding-top: 3px; color: var(--text); }
   .notice { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px;
             padding: 8px 12px; font-size: .875rem; }
+  #pulled { font-size: .875rem; margin-top: 4px; }
   .hint { display: block; margin-top: 4px; }
   select:disabled { opacity: .5; }
   .same { margin: 4px 0 0; font-size: .875rem; font-weight: 600; }
@@ -73,6 +74,7 @@
 <main>
   <h1>College Planner</h1>
   <div class="muted" id="subtitle"></div>
+  <div id="pulled"></div>
   <p class="notice" role="note"><strong>For estimates only.</strong> Figures may be out of date or wrong, and are not
     a quote or financial advice. Confirm with each college before deciding. <a href="#disclaimer">Full disclaimer</a></p>
 
@@ -85,7 +87,7 @@
         <select id="state"></select>
       </label>
       <label>Search by name or city
-        <input type="search" id="search">
+        <input type="search" id="search" autocomplete="off">
       </label>
       <label>Major
         <select id="major"><option value="">Any major</option></select>
@@ -171,7 +173,7 @@
     allows.</p>
     <p>This app is not affiliated with or endorsed by any college or government agency.</p>
     <p>Source: U.S. Department of Education, <a href="https://collegescorecard.ed.gov/">College Scorecard</a>.
-    Figures lag by a year or more. Your choices are saved only in this browser.</p>
+    Figures lag by a year or more. Your choices are not saved: refreshing the page clears them.</p>
   </footer>
 </main>
 
@@ -222,17 +224,10 @@
   function pickedAt(id) { return picks.map(function (p) { return p.id; }).indexOf(id); }
   function outOfState(c) { return c.public && c.state !== $('home').value; }
 
-  // Saved choices are optional: some browsers block storage for local files.
-  function load(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
-  }
-  function save(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
-  }
-
-  // Earlier versions saved only the id, and only had Missouri.
-  var picks = load('picks', []).map(function (p) { return typeof p === 'number' ? { id: p, state: 'MO' } : p; })
-    .filter(function (p) { return index.states[p.state]; });
+  // Nothing is remembered: every visit and refresh starts clean. This also removes
+  // choices that earlier versions saved in the browser.
+  try { localStorage.removeItem('filters'); localStorage.removeItem('picks'); } catch (e) {}
+  var picks = [];
   var shown = [];  // colleges in the chosen state
 
   function el(tag, text, attrs) {
@@ -423,7 +418,6 @@
     var at = pickedAt(c.id);
     if (at >= 0) picks.splice(at, 1);
     else if (picks.length < MAX_PICKS) picks.push({ id: c.id, state: c.state });
-    save('picks', picks);
     render();
     var again = document.querySelector('button[data-id="' + c.id + '"]');
     if (again) again.focus({ preventScroll: true });
@@ -504,6 +498,9 @@
   }
 
   // Set up
+  var day = new Date(index.fetched + 'T00:00:00')
+    .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  $('pulled').append(el('strong', 'Data pulled: ' + day), '. The figures themselves are from earlier years.');
   function option(select, value, label) { $(select).append(el('option', label, { value: value })); }
   Object.keys(index.states).sort(function (a, b) { return STATE_NAMES[a].localeCompare(STATE_NAMES[b]); })
     .forEach(function (code) {
@@ -513,18 +510,16 @@
   index.majors.forEach(function (m) { option('major', m, m); });
 
   var FILTERS = ['home', 'state', 'major', 'type', 'income', 'sort'];
-  var savedFilters = load('filters', {});
-  $('home').value = $('state').value = 'MO';
-  FILTERS.forEach(function (id) {
-    if (savedFilters[id] !== undefined) $(id).value = savedFilters[id];
-    if ($(id).selectedIndex < 0) $(id).selectedIndex = 0;
-  });
-
-  function saveFilters() {
-    var values = {};
-    FILTERS.forEach(function (id) { values[id] = $(id).value; });
-    save('filters', values);
+  // Set every field ourselves, because some browsers refill forms after a refresh.
+  function reset() {
+    $('search').value = '';
+    FILTERS.forEach(function (id) { $(id).selectedIndex = 0; });
+    $('home').value = $('state').value = 'MO';
   }
+  reset();
+  // A page restored by the back button keeps its old contents, so load it afresh.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+
   function showState() {
     var code = $('state').value;
     shown = [];
@@ -534,7 +529,7 @@
       if ($('state').value !== code) return;  // the choice changed while loading
       shown = colleges;
       $('subtitle').textContent = colleges.length + ' public and private non-profit colleges in ' +
-        STATE_NAMES[code] + ' · data downloaded ' + index.fetched;
+        STATE_NAMES[code];
       render();
     }).catch(function () {
       $('count').textContent = 'Could not load ' + STATE_NAMES[code] + '. Check your connection and choose it again.';
@@ -543,20 +538,15 @@
 
   FILTERS.concat('search').forEach(function (id) {
     $(id).addEventListener('input', function () {
-      saveFilters();
       if (id === 'state') showState(); else render();
     });
   });
   $('show').addEventListener('click', function () { showCompare(true); });
   $('back').addEventListener('click', function () { showCompare(false); });
   $('clear').addEventListener('click', function () {
-    picks = []; save('picks', picks); render();
+    picks = []; render();
   });
-  // Colleges picked earlier may be in other states, so load those too.
-  Promise.all(picks.map(function (p) { return loadState(p.state).catch(function () {}); })).then(function () {
-    picks = picks.filter(find);
-    showState();
-  });
+  showState();
 })();
 </script>
 </body>

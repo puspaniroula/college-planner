@@ -108,7 +108,6 @@ def fields():
     wanted = list(BASE_FIELDS)
     for sector in ("public", "private"):
         wanted += [f"latest.cost.net_price.{sector}.by_income_level.{level}" for level in INCOME_LEVELS]
-    wanted += [f"latest.academics.program_percentage.{key}" for key in MAJORS]
     wanted += [f"latest.programs.cip_4_digit.{name}" for name in PROGRAM_FIELDS]
     return ",".join(wanted)
 
@@ -154,11 +153,14 @@ def to_college(row):
     two_year = row["school.degrees_awarded.predominant"] == 2
     completion = "less_than_4yr" if two_year else "4yr"
 
-    majors = []
-    for key, label in MAJORS.items():
-        share = row.get(f"latest.academics.program_percentage.{key}")
-        if share:
-            majors.append([label, round(share, 4)])
+    # Shares are worked out from the program counts. Scorecard's own percentage fields
+    # disagreed with them, badly so for some colleges.
+    programs = to_programs(row, 2 if two_year else 3)  # associate or bachelor's
+    totals = {}
+    for major, _title, degrees in programs:
+        totals[major] = totals.get(major, 0) + degrees
+    everything = sum(totals.values())
+    majors = [[major, round(count / everything, 4)] for major, count in totals.items()]
     majors.sort(key=lambda item: item[1], reverse=True)
 
     return {
@@ -184,7 +186,7 @@ def to_college(row):
         "graduation": row.get(f"latest.completion.completion_rate_{completion}_150nt"),
         "debt": row.get("latest.aid.median_debt.completers.overall"),
         "majors": majors,
-        "programs": to_programs(row, 2 if two_year else 3),  # associate or bachelor's
+        "programs": programs,
     }
 
 

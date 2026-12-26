@@ -11,7 +11,10 @@ Live app: https://puspaniroula.github.io/college-planner/
 - Graduation rate, biggest majors
 - For a chosen major: degrees awarded in a year, by program
 - Cost breakdown: tuition, housing, books, other costs, and grants
-- Compare up to three colleges side by side
+- Compare up to three colleges side by side, including from different states
+- "We live in" can be left blank to see in-state and out-of-state tuition
+- Accounting as its own major choice; city and college name suggestions; "Clear all"
+- A rank by graduation rate among same-length colleges in the state (our own, not an official ranking)
 - Works on phone and desktop screens
 
 ## Run it

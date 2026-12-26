@@ -39,6 +39,10 @@
   dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 10px 0; font-size: .9rem; }
   dt { color: var(--muted); }
   dd { margin: 0; text-align: right; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .rank { flex: none; text-align: center; border: 2px solid currentColor; border-radius: 8px; padding: 4px 8px; line-height: 1.3; }
+  .rank strong { display: block; font-size: 1rem; }
+  .rank span { display: block; font-size: .7rem; }
   .links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .9rem; }
   .links button { margin-left: auto; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
@@ -64,6 +68,9 @@
   .notice { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px;
             padding: 8px 12px; font-size: .875rem; }
   #pulled { font-size: .875rem; margin-top: 4px; }
+  .back { font-size: 1.05rem; font-weight: 600; padding: 12px 18px; }
+  .clear-all { margin: 4px 0 12px; }
+  .clear-all button { font-weight: 600; }
   .hint { display: block; margin-top: 4px; }
   select:disabled { opacity: .5; }
   .same { margin: 4px 0 0; font-size: .875rem; font-weight: 600; }
@@ -87,7 +94,8 @@
         <select id="state"></select>
       </label>
       <label>Search by name or city
-        <input type="search" id="search" autocomplete="off">
+        <input type="search" id="search" autocomplete="off" list="suggestions" placeholder="Start typing a city or college">
+        <datalist id="suggestions"></datalist>
       </label>
       <label>Major
         <select id="major"><option value="">Any major</option></select>
@@ -119,6 +127,7 @@
         </select>
       </label>
     </div>
+    <p class="clear-all"><button type="button" id="reset" class="primary">✕ Clear all</button></p>
     <p class="muted">Curious about pay? Look up a career in the
       <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>.</p>
     <p class="muted" id="oos" hidden></p>
@@ -127,8 +136,9 @@
   </section>
 
   <section id="compare" hidden>
-    <p><button id="back">← Back to all colleges</button></p>
+    <p><button id="back" class="primary back">← Back to all colleges</button></p>
     <div class="table-wrap"><table id="table"></table></div>
+    <p><button id="back-bottom" class="primary back">← Back to all colleges</button></p>
   </section>
 
   <footer class="muted">
@@ -136,7 +146,12 @@
 
     <h3>Cost</h3>
     <p><strong>Net price per year.</strong> Tuition, fees, books, housing and food for one year, minus grants and
-    scholarships. It is an average of what past students with federal aid paid, not your family's price.</p>
+    scholarships. It is an average of what past students with federal aid paid. Choose your family's income above to see the average for that income group. Your own price may differ.</p>
+    <p><strong>Is the Pell Grant already taken off?</strong> Yes. Net price subtracts grants and scholarships from the
+    federal government (including Pell), the state and the college. Loans are not subtracted, so you may still borrow
+    to cover the net price.</p>
+    <p><strong>Grants, scholarships and loans.</strong> "Financial aid" means all help with paying. Grants and
+    scholarships are free money you do not repay. Loans must be paid back with interest.</p>
     <p><strong>Public college in another state.</strong> You see out-of-state tuition and fees only, without housing,
     food or aid. The list price is the same for every income, but what you pay may not be.</p>
     <p><strong>Does family income matter out of state?</strong> Yes, for aid. A Pell Grant can be used in any state,
@@ -152,6 +167,10 @@
     <p><strong>Graduate within 6 years.</strong> Of every 100 new full-time students, how many finish at that college
     within 6 years (3 years at 2-year colleges). This is the standard federal measure, not the time a degree should
     take. The others did not all drop out: some transfer or are still studying. Ask for the 4-year rate too.</p>
+    <p><strong>The "#" rank on each card.</strong> Where the college stands on graduation rate among the state's
+    colleges of the same length (4-year or 2-year), public and private together. #1 is the highest. It is our own
+    simple ordering of one federal figure, not an official or published ranking, and not a measure of quality.
+    Colleges that admit fewer students often rank higher.</p>
     <p><strong>Biggest majors, and "8 in every 100".</strong> Of every 100 degrees the college awards, how many are in
     that subject. It shows size, not quality, and not your chance of getting in.</p>
     <p><strong>Graduates in one year.</strong> Degrees the program awarded in the latest year reported.</p>
@@ -172,7 +191,7 @@
     your own risk, and its creator accepts no liability for decisions or losses based on it, as far as the law
     allows.</p>
     <p>This app is not affiliated with or endorsed by any college or government agency.</p>
-    <p>Source: U.S. Department of Education, <a href="https://collegescorecard.ed.gov/">College Scorecard</a>.
+    <p>Source: U.S. Department of Education, <a href="https://collegescorecard.ed.gov/" target="_blank" rel="noopener">College Scorecard</a>.
     Figures lag by a year or more. Your choices are not saved: refreshing the page clears them.</p>
   </footer>
 </main>
@@ -222,7 +241,11 @@
     return ((window.STATE_DATA || {})[pick.state] || []).find(function (c) { return c.id === pick.id; });
   }
   function pickedAt(id) { return picks.map(function (p) { return p.id; }).indexOf(id); }
+  function noHome() { return $('home').value === ''; }
+  // True for public colleges where we have no resident price: another state, or no home state chosen.
   function outOfState(c) { return c.public && c.state !== $('home').value; }
+  function either(inState, outState) { return 'In-state ' + inState + ' · Out-of-state ' + outState; }
+  function unavailable() { return noHome() ? 'Choose where you live' : 'Not available out of state'; }
 
   // Nothing is remembered: every visit and refresh starts clean. This also removes
   // choices that earlier versions saved in the browser.
@@ -247,7 +270,12 @@
     var level = $('income').value;
     return level === '' ? c.netPrice : c.netByIncome[Number(level)];
   }
+  function sum(programs) { return programs.reduce(function (n, p) { return n + p[2]; }, 0); }
   function share(c, major) {
+    if (major === 'Accounting') {
+      var all = sum(c.programs || []);
+      return all ? sum(programsIn(c, major)) / all : 0;
+    }
     var found = c.majors.find(function (m) { return m[0] === major; });
     return found ? found[1] : 0;
   }
@@ -257,8 +285,8 @@
   }
   function inHundred(n) { return n < 0.01 ? 'Fewer than 1 in 100' : Math.round(n * 100) + ' in every 100'; }
   function tuition(c) { return outOfState(c) ? c.tuitionOut : c.tuitionIn; }
-  function campusTotal(c) {
-    var parts = [tuition(c), c.housing, c.books, c.other];
+  function campusTotal(c, fee) {
+    var parts = [fee === undefined ? tuition(c) : fee, c.housing, c.books, c.other];
     return parts.indexOf(null) >= 0 ? null : parts.reduce(function (a, b) { return a + b; });
   }
   function grants(c) {
@@ -270,17 +298,19 @@
     box.append(el('summary', 'Break down the cost'));
     box.append(el('h3', 'Living on campus, one year, before aid'));
     box.append(facts([
-      ['Tuition and fees (' + (outOfState(c) ? 'out-of-state' : 'in-state') + ')', money(tuition(c))],
+      ['Tuition and fees (' + (noHome() && c.public ? 'in-state / out-of-state' : outOfState(c) ? 'out-of-state' : 'in-state') + ')',
+       noHome() && c.public ? money(c.tuitionIn) + ' / ' + money(c.tuitionOut) : money(tuition(c))],
       ['Housing and food', money(c.housing)],
       ['Books and supplies', money(c.books)],
       ['Travel and personal', money(c.other)],
-      ['Total', money(campusTotal(c)), 'total']
+      ['Total', noHome() && c.public ? money(campusTotal(c, c.tuitionIn)) + ' / ' + money(campusTotal(c, c.tuitionOut))
+                                     : money(campusTotal(c)), 'total']
     ]));
     if (outOfState(c)) return box;
     box.append(el('h3', 'How the net price is worked out'));
     box.append(facts([
       ['Average cost before aid', money(c.sticker)],
-      ['Grants and scholarships (about)', minus(grants(c))],
+      ['Grants and scholarships, incl. Pell (about)', minus(grants(c))],
       ['Net price', money(netPrice(c)), 'total']
     ]));
     box.append(el('div', 'The average cost can differ from the on-campus total, for example when many students ' +
@@ -288,7 +318,9 @@
     return box;
   }
   function programsIn(c, major) {
-    return (c.programs || []).filter(function (p) { return p[0] === major; });
+    return (c.programs || []).filter(function (p) {
+      return major === 'Accounting' ? p[1].indexOf('Accounting') === 0 : p[0] === major;
+    });
   }
   function graduates(n) { return n === null ? 'Not reported' : String(n); }
   function finishers(c) {
@@ -346,18 +378,40 @@
     else box.append(facts(c.majors.slice(0, 3).map(function (m) { return [m[0], inHundred(m[1])]; })));
     return box;
   }
+  // Position by graduation rate among same-length colleges in the state. Filters do not change it.
+  // Compares the rounded figure shown on the card, so equal figures share a rank.
+  function rankBadge(c) {
+    if (c.graduation === null) return null;
+    var group = shown.filter(function (o) { return o.years === c.years && o.graduation !== null; });
+    var place = 1 + group.filter(function (o) { return Math.round(o.graduation * 100) > Math.round(c.graduation * 100); }).length;
+    var badge = el('div', null, { class: 'rank' });
+    badge.append(el('strong', '#' + place + ' of ' + group.length), el('span', 'graduation rate'));
+    return badge;
+  }
+
   function card(c) {
     var node = el('article', null, { class: 'card' });
     var major = $('major').value;
     var picked = pickedAt(c.id) >= 0;
 
-    node.append(el('h2', c.name), el('div', c.city + ' · ' + kind(c), { class: 'muted' }));
+    var title = el('div', null, { class: 'title' });
+    title.append(el('h2', c.name), el('div', c.city + ' · ' + kind(c), { class: 'muted' }));
+    var head = el('div', null, { class: 'card-head' });
+    head.append(title);
+    var badge = rankBadge(c);
+    if (badge) head.append(badge);
+    node.append(head);
     var away = outOfState(c);
-    node.append(el('div', money(away ? c.tuitionOut : netPrice(c)), { class: 'price' }),
-                el('div', away ? 'out-of-state tuition and fees per year, before aid. Housing not included.'
-                               : 'net price per year', { class: 'muted' }));
-
-    if (away) node.append(el('div', 'Same list price for all incomes. Aid may lower what you pay.', { class: 'same' }));
+    if (away && noHome()) {
+      node.append(facts([['In-state tuition', money(c.tuitionIn)], ['Out-of-state tuition', money(c.tuitionOut)]]),
+                  el('div', 'Tuition and fees per year, before aid. Housing not included.', { class: 'muted' }),
+                  el('div', 'Choose where you live to see your price.', { class: 'same' }));
+    } else {
+      node.append(el('div', money(away ? c.tuitionOut : netPrice(c)), { class: 'price' }),
+                  el('div', away ? 'out-of-state tuition and fees per year, before aid. Housing not included.'
+                                 : 'net price per year', { class: 'muted' }));
+      if (away) node.append(el('div', 'Same list price for all incomes. Aid may lower what you pay.', { class: 'same' }));
+    }
 
     node.append(biggestMajors(c));
 
@@ -367,7 +421,7 @@
       ['Graduate within ' + c.years * 1.5 + ' years', finishers(c)]
     ];
     if (major) rows.push(['Degrees that are in ' + major, inHundred(share(c, major))]);
-    node.append(facts(rows));
+    node.append(facts(away && noHome() ? rows.slice(2) : rows));
     if (major) {
       var box = el('details');
       box.append(el('summary', major + ': programs'), programList(c, major));
@@ -390,19 +444,25 @@
 
   function render() {
     var list = shown.filter(matches).sort(compareBy($('sort').value));
-    var other = $('state').value !== $('home').value;
+    var chosen = $('state').value !== '';
+    var other = chosen && (noHome() || $('state').value !== $('home').value);
     $('oos').hidden = !other;
-    $('oos').textContent = other ? 'Public colleges here show out-of-state tuition, not net price, because you ' +
-      'live in another state.' + ($('sort').value === 'price' ? ' They are listed after private colleges.' : '') : '';
+    $('oos').textContent = !other ? '' : (noHome()
+      ? 'Public colleges show both in-state and out-of-state tuition. Choose where you live to see net price.'
+      : 'Public colleges here show out-of-state tuition, not net price, because you live in another state.') +
+      ($('sort').value === 'price' ? ' They are listed after private colleges.' : '');
     $('cards').replaceChildren.apply($('cards'), list.map(card));
-    $('count').textContent = list.length ? list.length + ' colleges' : 'No colleges match these filters.';
+    $('count').textContent = !chosen ? 'Choose a state under "Show colleges in" to begin.'
+      : list.length ? list.length + ' colleges' : 'No colleges match these filters.';
     // Say why the income menu has no effect, instead of letting it look broken.
     var away = list.filter(outOfState).length;
     var none = list.length > 0 && away === list.length;
     var place = STATE_NAMES[$('state').value];
     $('income').disabled = none;
     $('income-hint').hidden = !away;
-    $('income-hint').textContent = none
+    $('income-hint').textContent = noHome()
+      ? (none ? 'Choose where you live to use this for public colleges.' : 'Changes private colleges only until you choose where you live.')
+      : none
       ? 'Not used here. ' + place + ' public colleges charge your family out-of-state tuition. Aid may still lower what you pay.'
       : 'Changes private colleges only, not ' + place + ' public colleges.';
     renderBar();
@@ -428,18 +488,19 @@
     var rows = [
       ['Type', function (c) { return kind(c) + ', ' + c.city + ', ' + c.state; }],
       ['Net price per year' + ($('income').value === '' ? '' : ' (your income range)'), function (c) {
-        return outOfState(c) ? 'Not available out of state' : money(netPrice(c));
+        return outOfState(c) ? unavailable() : money(netPrice(c));
       }],
       ['Net price for the whole degree*', function (c) {
         var price = netPrice(c);
-        return outOfState(c) ? 'Not available out of state' : price === null ? 'Not reported' : money(price * c.years) + ' (' + c.years + ' years)';
+        return outOfState(c) ? unavailable() : price === null ? 'Not reported' : money(price * c.years) + ' (' + c.years + ' years)';
       }],
       ['Average cost before aid', function (c) { return outOfState(c) ? '—' : money(c.sticker); }],
-      ['Grants and scholarships (about)', function (c) { return outOfState(c) ? '—' : minus(grants(c)); }],
+      ['Grants and scholarships, incl. Pell (about)', function (c) { return outOfState(c) ? '—' : minus(grants(c)); }],
       ['Housing and food on campus', function (c) { return money(c.housing); }],
       ['Books and supplies', function (c) { return money(c.books); }],
       ['Travel and personal', function (c) { return money(c.other); }],
       ['Total on campus before aid', function (c) {
+        if (noHome() && c.public) return either(money(campusTotal(c, c.tuitionIn)), money(campusTotal(c, c.tuitionOut)));
         return money(campusTotal(c)) + (outOfState(c) ? ' (out-of-state)' : '');
       }],
       ['In-state tuition', function (c) { return money(c.tuitionIn); }],
@@ -502,32 +563,42 @@
     .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   $('pulled').append(el('strong', 'Data pulled: ' + day), '. The figures themselves are from earlier years.');
   function option(select, value, label) { $(select).append(el('option', label, { value: value })); }
+  option('home', '', 'Not selected');
+  option('state', '', 'Choose a state');
   Object.keys(index.states).sort(function (a, b) { return STATE_NAMES[a].localeCompare(STATE_NAMES[b]); })
     .forEach(function (code) {
       option('home', code, STATE_NAMES[code]);
       option('state', code, STATE_NAMES[code]);
     });
-  index.majors.forEach(function (m) { option('major', m, m); });
+  index.majors.concat('Accounting').sort().forEach(function (m) { option('major', m, m); });
 
   var FILTERS = ['home', 'state', 'major', 'type', 'income', 'sort'];
   // Set every field ourselves, because some browsers refill forms after a refresh.
   function reset() {
     $('search').value = '';
     FILTERS.forEach(function (id) { $(id).selectedIndex = 0; });
-    $('home').value = $('state').value = 'MO';
   }
   reset();
   // A page restored by the back button keeps its old contents, so load it afresh.
   window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
 
+  function suggest(colleges) {
+    var cities = Array.from(new Set(colleges.map(function (c) { return c.city; }))).sort();
+    var names = colleges.map(function (c) { return c.name; });
+    $('suggestions').replaceChildren.apply($('suggestions'),
+      cities.concat(names).map(function (value) { return el('option', null, { value: value }); }));
+  }
   function showState() {
     var code = $('state').value;
     shown = [];
     $('cards').replaceChildren();
+    $('subtitle').textContent = 'Compare public and private non-profit colleges by state';
+    if (!code) { suggest([]); render(); return; }
     $('count').textContent = 'Loading…';
     loadState(code).then(function (colleges) {
       if ($('state').value !== code) return;  // the choice changed while loading
       shown = colleges;
+      suggest(colleges);
       $('subtitle').textContent = colleges.length + ' public and private non-profit colleges in ' +
         STATE_NAMES[code];
       render();
@@ -541,8 +612,15 @@
       if (id === 'state') showState(); else render();
     });
   });
+  $('reset').addEventListener('click', function () {
+    reset();
+    picks = [];
+    showState();
+  });
   $('show').addEventListener('click', function () { showCompare(true); });
-  $('back').addEventListener('click', function () { showCompare(false); });
+  ['back', 'back-bottom'].forEach(function (id) {
+    $(id).addEventListener('click', function () { showCompare(false); });
+  });
   $('clear').addEventListener('click', function () {
     picks = []; render();
   });

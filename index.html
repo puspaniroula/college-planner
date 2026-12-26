@@ -43,6 +43,14 @@
   .rank { flex: none; text-align: center; border: 2px solid currentColor; border-radius: 8px; padding: 4px 8px; line-height: 1.3; }
   .rank strong { display: block; font-size: 1rem; }
   .rank span { display: block; font-size: .7rem; }
+  .ratio { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: #ffd95a; color: #1f1a00; font-weight: 700; font-size: .9rem; }
+  .savings { border: 2px solid currentColor; border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: .9rem; }
+  .savings summary { font-weight: 700; font-size: 1rem; cursor: pointer; }
+  .savings label { display: block; margin: 10px 0; }
+  .savings input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+  .result { font-weight: 600; padding: 10px; border-radius: 8px; background: rgba(127,127,127,.14); }
+  .with-savings { font-weight: 700; margin-top: 4px; }
+  .with-savings small { display: block; font-size: .8rem; font-weight: 500; }
   .links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .9rem; }
   .links button { margin-left: auto; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
@@ -75,13 +83,27 @@
   select:disabled { opacity: .5; }
   .same { margin: 4px 0 0; font-size: .875rem; font-weight: 600; }
   [hidden] { display: none !important; }
+
+  :root { --bg: #f4f8f7; --accent: #0f6e6a; --accent-soft: #e3f2f0; --warm: #fdf0d5; --warm-text: #6f3d00; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #12161b; --accent: #5cc8bf; --accent-soft: #16302e; --warm: #3d2e0f; --warm-text: #ffd58a; } }
+  .hero { background: #0f5f5b; color: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .hero h1 { margin: 0 0 4px; font-size: 1.75rem; }
+  .hero .muted { color: #fff; opacity: .9; }
+  .card { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 14px rgba(0,0,0,.07); }
+  .price { font-size: 1.9rem; font-weight: 700; color: var(--accent); }
+  .rank { border: 1px solid var(--line); color: var(--muted); }
+  .rank strong { color: var(--accent); }
+  .ratio { background: var(--accent-soft); color: var(--accent); }
+  .with-savings { background: var(--warm); color: var(--warm-text); border-radius: 8px; padding: 6px 10px; margin-top: 6px; }
+  .savings { border: 0; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.08); border-left: 5px solid var(--accent); }
+  .clear-all button, #money-clear { background: var(--card); color: var(--accent); border: 2px solid var(--accent); font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
-  <h1>College Planner</h1>
+  <div class="hero"><h1>College Planner</h1>
   <div class="muted" id="subtitle"></div>
-  <div id="pulled"></div>
+  <div id="pulled"></div></div>
   <p class="notice" role="note"><strong>For estimates only.</strong> Figures may be out of date or wrong, and are not
     a quote or financial advice. Confirm with each college before deciding. <a href="#disclaimer">Full disclaimer</a></p>
 
@@ -128,11 +150,36 @@
       </label>
     </div>
     <p class="clear-all"><button type="button" id="reset" class="primary">✕ Clear all</button></p>
+    <details class="savings" id="savings">
+      <summary>How do our savings and 529 affect financial aid?</summary>
+      <p class="muted">For a student who still depends on parents. Nothing you type is saved or sent anywhere.</p>
+      <form id="money-form" autocomplete="off">
+        <label>Parents' cash, savings and checking<input type="number" min="0" inputmode="numeric" id="p-cash" placeholder="$"></label>
+        <label>Parents' investments and second property, not retirement (value minus debt)<input type="number" min="0" inputmode="numeric" id="p-invest" placeholder="$"></label>
+        <label>529 for this student (owned by parent or student)<input type="number" min="0" inputmode="numeric" id="p-529" placeholder="$"></label>
+        <label>Student's own savings, checking, investments and UTMA/UGMA<input type="number" min="0" inputmode="numeric" id="s-money" placeholder="$"></label>
+      </form>
+      <p><button type="button" id="money-clear" class="primary">✕ Clear all amounts</button></p>
+      <div class="result" id="money-result" aria-live="polite">Enter amounts to see how they count.</div>
+      <p><strong>Savings may not count at all</strong> if any one of these is true: the student qualifies for the maximum
+      Pell Grant; you or your student got a federal means-tested benefit (such as SNAP, Medicaid or free or reduced-price
+      school lunch) in the last two years; or parents' income (AGI) is under $60,000 with a simple tax return. Some
+      exceptions apply, such as parents who live or file taxes abroad.</p>
+      <p><strong>Not counted on the FAFSA:</strong> the home you live in, retirement accounts, life insurance, a small
+      business with 100 or fewer employees, a farm you live on, and 529s for your other children.</p>
+      <p><strong>What it means.</strong> The FAFSA turns income and savings into a Student Aid Index (SAI). A higher SAI
+      can mean less need-based aid. Merit scholarships usually do not look at savings. Some private colleges also use
+      the CSS Profile, which can count more, such as home equity.</p>
+      <p class="muted">Based on federal rules for 2027-28. Rules change, so check again the year you apply. This shows
+      how money is counted and is not financial advice. For a full estimate including income, use the official
+      <a href="https://studentaid.gov/aid-estimator/" target="_blank" rel="noopener">Federal Student Aid Estimator</a>.</p>
+    </details>
     <p class="muted">Curious about pay? Look up a career in the
       <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>.</p>
     <p class="muted" id="oos" hidden></p>
     <p class="muted" id="count" aria-live="polite"></p>
     <div class="cards" id="cards"></div>
+    <p><button type="button" id="more" class="primary" hidden>Show more</button></p>
   </section>
 
   <section id="compare" hidden>
@@ -147,6 +194,10 @@
     <h3>Cost</h3>
     <p><strong>Net price per year.</strong> Tuition, fees, books, housing and food for one year, minus grants and
     scholarships. It is an average of what past students with federal aid paid. Choose your family's income above to see the average for that income group. Your own price may differ.</p>
+    <p><strong>"Your savings could add up to".</strong> Appears when you type amounts in the savings box. It is a
+    worst case: the most your savings could raise your SAI in a year, as if need-based aid fell by that full amount,
+    and never more than the gap between net price and the cost before aid. You may pay much less than this, or nothing
+    extra. Do not enter retirement accounts or your home. Tuition itself does not change.</p>
     <p><strong>Is the Pell Grant already taken off?</strong> Yes. Net price subtracts grants and scholarships from the
     federal government (including Pell), the state and the college. Loans are not subtracted, so you may still borrow
     to cover the net price.</p>
@@ -171,6 +222,8 @@
     colleges of the same length (4-year or 2-year), public and private together. #1 is the highest. It is our own
     simple ordering of one federal figure, not an official or published ranking, and not a measure of quality.
     Colleges that admit fewer students often rank higher.</p>
+    <p id="ratio-note" hidden><strong>Students per faculty member.</strong> The yellow label. A lower number usually means more access to
+    teachers. It is a college-wide figure, not the size of the classes your student will sit in.</p>
     <p><strong>Biggest majors, and "8 in every 100".</strong> Of every 100 degrees the college awards, how many are in
     that subject. It shows size, not quality, and not your chance of getting in.</p>
     <p><strong>Graduates in one year.</strong> Degrees the program awarded in the latest year reported.</p>
@@ -251,7 +304,11 @@
   // choices that earlier versions saved in the browser.
   try { localStorage.removeItem('filters'); localStorage.removeItem('picks'); } catch (e) {}
   var picks = [];
-  var shown = [];  // colleges in the chosen state
+  var shown = [];  // colleges in the chosen state, or in every state
+  var PAGE = 30;
+  var limit = PAGE;  // how many cards are on screen
+  function allStates() { return $('state').value === ''; }
+  function waiting() { return allStates() && !$('major').value && !$('search').value.trim(); }
 
   function el(tag, text, attrs) {
     var node = document.createElement(tag);
@@ -382,10 +439,10 @@
   // Compares the rounded figure shown on the card, so equal figures share a rank.
   function rankBadge(c) {
     if (c.graduation === null) return null;
-    var group = shown.filter(function (o) { return o.years === c.years && o.graduation !== null; });
+    var group = shown.filter(function (o) { return o.state === c.state && o.years === c.years && o.graduation !== null; });
     var place = 1 + group.filter(function (o) { return Math.round(o.graduation * 100) > Math.round(c.graduation * 100); }).length;
     var badge = el('div', null, { class: 'rank' });
-    badge.append(el('strong', '#' + place + ' of ' + group.length), el('span', 'graduation rate'));
+    badge.append(el('strong', '#' + place + ' of ' + group.length), el('span', 'graduation rate' + (allStates() ? ' in ' + c.state : '')));
     return badge;
   }
 
@@ -395,12 +452,13 @@
     var picked = pickedAt(c.id) >= 0;
 
     var title = el('div', null, { class: 'title' });
-    title.append(el('h2', c.name), el('div', c.city + ' · ' + kind(c), { class: 'muted' }));
+    title.append(el('h2', c.name), el('div', c.city + (allStates() ? ', ' + c.state : '') + ' · ' + kind(c), { class: 'muted' }));
     var head = el('div', null, { class: 'card-head' });
     head.append(title);
     var badge = rankBadge(c);
     if (badge) head.append(badge);
     node.append(head);
+    if (c.ratio) node.append(el('div', c.ratio + (c.ratio === 1 ? ' student' : ' students') + ' per faculty member', { class: 'ratio' }));
     var away = outOfState(c);
     if (away && noHome()) {
       node.append(facts([['In-state tuition', money(c.tuitionIn)], ['Out-of-state tuition', money(c.tuitionOut)]]),
@@ -412,6 +470,8 @@
                                  : 'net price per year', { class: 'muted' }));
       if (away) node.append(el('div', 'Same list price for all incomes. Aid may lower what you pay.', { class: 'same' }));
     }
+    var withSavings = savingsLine(c);
+    if (withSavings) node.append(withSavings);
 
     node.append(biggestMajors(c));
 
@@ -444,20 +504,22 @@
 
   function render() {
     var list = shown.filter(matches).sort(compareBy($('sort').value));
-    var chosen = $('state').value !== '';
-    var other = chosen && (noHome() || $('state').value !== $('home').value);
+    var other = shown.length > 0 && (noHome() || allStates() || $('state').value !== $('home').value);
     $('oos').hidden = !other;
     $('oos').textContent = !other ? '' : (noHome()
       ? 'Public colleges show both in-state and out-of-state tuition. Choose where you live to see net price.'
+      : allStates() ? 'Public colleges outside your state show out-of-state tuition, not net price.'
       : 'Public colleges here show out-of-state tuition, not net price, because you live in another state.') +
       ($('sort').value === 'price' ? ' They are listed after private colleges.' : '');
-    $('cards').replaceChildren.apply($('cards'), list.map(card));
-    $('count').textContent = !chosen ? 'Choose a state under "Show colleges in" to begin.'
-      : list.length ? list.length + ' colleges' : 'No colleges match these filters.';
+    $('cards').replaceChildren.apply($('cards'), list.slice(0, limit).map(card));
+    $('more').hidden = list.length <= limit;
+    $('more').textContent = 'Show more (' + (list.length - limit).toLocaleString() + ' left)';
+    $('count').textContent = waiting() ? 'Choose a major to search every state, or choose a state to begin.'
+      : list.length ? list.length.toLocaleString() + ' colleges' : 'No colleges match these filters.';
     // Say why the income menu has no effect, instead of letting it look broken.
     var away = list.filter(outOfState).length;
     var none = list.length > 0 && away === list.length;
-    var place = STATE_NAMES[$('state').value];
+    var place = STATE_NAMES[$('state').value] || 'Out-of-state';
     $('income').disabled = none;
     $('income-hint').hidden = !away;
     $('income-hint').textContent = noHome()
@@ -513,6 +575,9 @@
       ['Students', function (c) { return c.students === null ? 'Not reported' : c.students.toLocaleString('en-US'); }],
       ['Largest majors', topMajors]
     ];
+    if (chosen.some(function (c) { return c.ratio; })) {
+      rows.splice(1, 0, ['Students per faculty member', function (c) { return c.ratio || 'Not reported'; }]);
+    }
     var major = $('major').value;
     if (major) rows.push(['Degrees that are in ' + major, function (c) { return share(c, major) ? inHundred(share(c, major)) : 'None reported'; }]);
 
@@ -558,13 +623,51 @@
     window.scrollTo(0, 0);
   }
 
+  // Federal formula for a dependent student. Parents' assets: 12% of net worth joins income, which is then
+  // assessed at 22% to 47%. Student's assets: 20%. The parents' asset allowance is left out, so this is an upper figure.
+  function amount(id) { return Math.max(0, Number($(id).value) || 0); }
+  // The most that savings could add to SAI in a year, from the amounts typed in the box.
+  function savingsEffect() {
+    return (amount('p-cash') + amount('p-invest') + amount('p-529')) * 0.12 * 0.47 + amount('s-money') * 0.2;
+  }
+  // Worst case: need-based aid drops by the full SAI increase, never past the cost before aid.
+  function savingsLine(c) {
+    var extra = savingsEffect();
+    if (!extra) return null;
+    if (outOfState(c)) return el('div', 'Savings don\'t change this list price.', { class: 'with-savings' });
+    var price = netPrice(c);
+    if (price === null) return null;
+    var most = price + extra;
+    if (c.sticker !== null) most = Math.max(price, Math.min(most, c.sticker));
+    if (most <= price) return null;
+    var box = el('div', null, { class: 'with-savings' });
+    box.append(el('div', 'Your savings could add up to ' + money(most - price) + ' a year'),
+               el('small', 'Worst case, if need-based aid drops. Retirement and your home don\'t count.'));
+    return box;
+  }
+  function showMoney() {
+    var parents = amount('p-cash') + amount('p-invest') + amount('p-529');
+    var student = amount('s-money');
+    var box = $('money-result');
+    if (!parents && !student) { box.textContent = 'Enter amounts to see how they count.'; return; }
+    var low = parents * 0.12 * 0.22 + student * 0.2, high = parents * 0.12 * 0.47 + student * 0.2;
+    var lines = ['These could raise your SAI by about ' +
+      (money(low) === money(high) ? money(high) : money(low) + ' to ' + money(high)) + ' for one year.'];
+    if (parents) lines.push('Parents\' money (' + money(parents) + '): about ' + money(parents * 0.12 * 0.22) + ' to ' + money(parents * 0.12 * 0.47) + '.');
+    if (student) lines.push('Student\'s money (' + money(student) + '): about ' + money(student * 0.2) + '.');
+    box.replaceChildren.apply(box, lines.map(function (t) { return el('div', t); }));
+  }
+  $('money-form').addEventListener('input', function () { showMoney(); render(); });
+  $('money-clear').addEventListener('click', function () { $('money-form').reset(); showMoney(); render(); });
+  $('money-form').addEventListener('submit', function (e) { e.preventDefault(); });
+
   // Set up
   var day = new Date(index.fetched + 'T00:00:00')
     .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   $('pulled').append(el('strong', 'Data pulled: ' + day), '. The figures themselves are from earlier years.');
   function option(select, value, label) { $(select).append(el('option', label, { value: value })); }
   option('home', '', 'Not selected');
-  option('state', '', 'Choose a state');
+  option('state', '', 'All states');
   Object.keys(index.states).sort(function (a, b) { return STATE_NAMES[a].localeCompare(STATE_NAMES[b]); })
     .forEach(function (code) {
       option('home', code, STATE_NAMES[code]);
@@ -576,6 +679,8 @@
   // Set every field ourselves, because some browsers refill forms after a refresh.
   function reset() {
     $('search').value = '';
+    $('money-form').reset();
+    showMoney();
     FILTERS.forEach(function (id) { $(id).selectedIndex = 0; });
   }
   reset();
@@ -588,35 +693,49 @@
     $('suggestions').replaceChildren.apply($('suggestions'),
       cities.concat(names).map(function (value) { return el('option', null, { value: value }); }));
   }
+  var loaded = null;  // which choice `shown` holds
   function showState() {
     var code = $('state').value;
+    if (waiting()) { loaded = null; shown = []; suggest([]); showSubtitle(); render(); return; }
+    if (loaded === code) { render(); return; }
+    loaded = code;
     shown = [];
     $('cards').replaceChildren();
-    $('subtitle').textContent = 'Compare public and private non-profit colleges by state';
-    if (!code) { suggest([]); render(); return; }
+    $('more').hidden = true;
     $('count').textContent = 'Loading…';
-    loadState(code).then(function (colleges) {
-      if ($('state').value !== code) return;  // the choice changed while loading
-      shown = colleges;
-      suggest(colleges);
-      $('subtitle').textContent = colleges.length + ' public and private non-profit colleges in ' +
-        STATE_NAMES[code];
+    var codes = code ? [code] : Object.keys(index.states);
+    Promise.all(codes.map(loadState)).then(function (lists) {
+      if (loaded !== code) return;  // the choice changed while loading
+      shown = [].concat.apply([], lists);
+      if (shown.some(function (c) { return c.ratio; })) $('ratio-note').hidden = false;
+      suggest(shown);
+      showSubtitle();
       render();
     }).catch(function () {
-      $('count').textContent = 'Could not load ' + STATE_NAMES[code] + '. Check your connection and choose it again.';
+      if (loaded !== code) return;
+      loaded = null;
+      $('count').textContent = 'Could not load the colleges. Check your connection and choose again.';
     });
+  }
+  function showSubtitle() {
+    var code = $('state').value;
+    $('subtitle').textContent = !shown.length ? 'Compare public and private non-profit colleges by state or major'
+      : shown.length.toLocaleString() + ' public and private non-profit colleges in ' + (code ? STATE_NAMES[code] : 'all states');
   }
 
   FILTERS.concat('search').forEach(function (id) {
     $(id).addEventListener('input', function () {
-      if (id === 'state') showState(); else render();
+      limit = PAGE;
+      showState();
     });
   });
   $('reset').addEventListener('click', function () {
     reset();
     picks = [];
+    limit = PAGE;
     showState();
   });
+  $('more').addEventListener('click', function () { limit += PAGE; render(); });
   $('show').addEventListener('click', function () { showCompare(true); });
   ['back', 'back-bottom'].forEach(function (id) {
     $(id).addEventListener('click', function () { showCompare(false); });

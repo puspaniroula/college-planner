@@ -15,6 +15,7 @@ Live app: https://puspaniroula.github.io/college-planner/
 - Search by major across all states, 30 colleges at a time
 - Pick several states at once; sort by rank
 - Students per faculty member on each card
+- Questions and answers, including how to look for a college for a given major
 - Savings and 529 calculator (federal rules, 2027-28): shows what savings could add per year, as a worst case
 - "We live in" can be left blank to see in-state and out-of-state tuition
 - Accounting as its own major choice; city and college name suggestions; "Clear all"

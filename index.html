@@ -66,6 +66,8 @@
   tbody th { position: sticky; left: 0; background: var(--card); color: var(--muted);
              font-weight: 500; width: 120px; min-width: 110px; }
   footer { margin-top: 24px; }
+  footer details { margin: 4px 0; }
+  footer summary { padding: 8px 0; }
   footer h3 { font-size: .9rem; margin: 18px 0 0; color: var(--text); }
   details { margin: 10px 0; font-size: .9rem; }
   summary { cursor: pointer; color: var(--accent); padding: 4px 0; }
@@ -108,7 +110,7 @@
   <div class="muted" id="subtitle"></div>
   <div id="pulled"></div></div>
   <p class="notice" role="note"><strong>For estimates only.</strong> Figures may be out of date or wrong, and are not
-    a quote or financial advice. Confirm with each college before deciding. <a href="#disclaimer">Full disclaimer</a></p>
+    a quote or financial advice. Confirm with each college before deciding. <a href="#disclaimer">Full disclaimer</a> · <a href="#faq">Questions and answers</a></p>
 
   <section id="browse">
     <div class="filters">
@@ -127,6 +129,7 @@
       </label>
       <label>Major
         <select id="major"><option value="">Any major</option></select>
+        <span class="hint" id="major-hint" hidden>This can't rank programs. <a href="#faq-major">Finding the best for your major</a></span>
       </label>
       <label>Type
         <select id="type">
@@ -196,54 +199,38 @@
   </section>
 
   <footer class="muted">
-    <h2>What do these numbers mean?</h2>
+    <h2 id="faq">Frequently asked questions</h2>
 
-    <h3>Cost</h3>
-    <p><strong>Net price per year.</strong> Tuition, fees, books, housing and food for one year, minus grants and
-    scholarships. It is an average of what past students with federal aid paid. Choose your family's income above to see the average for that income group. Your own price may differ.</p>
-    <p><strong>"Your savings could add up to".</strong> Appears when you type amounts in the savings box. It is a
-    worst case: the most your savings could raise your SAI in a year, as if need-based aid fell by that full amount,
-    and never more than the gap between net price and the cost before aid. You may pay much less than this, or nothing
-    extra. Do not enter retirement accounts or your home. Tuition itself does not change.</p>
-    <p><strong>Is the Pell Grant already taken off?</strong> Yes. Net price subtracts grants and scholarships from the
-    federal government (including Pell), the state and the college. Loans are not subtracted, so you may still borrow
-    to cover the net price.</p>
-    <p><strong>Grants, scholarships and loans.</strong> "Financial aid" means all help with paying. Grants and
-    scholarships are free money you do not repay. Loans must be paid back with interest.</p>
-    <p><strong>Public college in another state.</strong> You see out-of-state tuition and fees only, without housing,
-    food or aid. The list price is the same for every income, but what you pay may not be.</p>
-    <p><strong>Does family income matter out of state?</strong> Yes, for aid. A Pell Grant can be used in any state,
-    and some colleges give their own need or merit awards, or a discount for nearby states. The federal data does
-    not show these for out-of-state families, so the app cannot either. File the FAFSA, try the college's price
-    calculator, and ask the college.</p>
-    <p><strong>Income over $110,000.</strong> This is the highest group reported, so $120,000 and $300,000 families
-    are averaged together. Higher incomes usually get less need-based aid.</p>
-    <p><strong>A figure looks strange?</strong> Some groups have very few students, so an average can jump around,
-    even showing a lower price for a higher income. Confirm with the college.</p>
+    <h3>Cost and aid</h3>
+    <details><summary>What is "net price per year"?</summary><p>Tuition, fees, books, housing and food for one year, minus grants and scholarships. It is an average of what past students with federal aid paid. Choose your family's income above to see the average for that income group. Your own price may differ.</p></details>
+    <details><summary>Is the Pell Grant already taken off?</summary><p>Yes. Net price subtracts grants and scholarships from the federal government (including Pell), the state and the college. Loans are not subtracted, so you may still borrow to cover the net price.</p></details>
+    <details><summary>What is the difference between grants, scholarships and loans?</summary><p>"Financial aid" means all help with paying. Grants and scholarships are free money you do not repay. Loans must be paid back with interest.</p></details>
+    <details><summary>What does "Your savings could add up to" mean?</summary><p>Appears when you type amounts in the savings box. It is a worst case: the most your savings could raise your SAI in a year, as if need-based aid fell by that full amount, and never more than the gap between net price and the cost before aid. You may pay much less than this, or nothing extra. Do not enter retirement accounts or your home. Tuition itself does not change.</p></details>
+    <details><summary>What do I see for a public college in another state?</summary><p>You see out-of-state tuition and fees only, without housing, food or aid. The list price is the same for every income, but what you pay may not be.</p></details>
+    <details><summary>Does family income matter out of state?</summary><p>Yes, for aid. A Pell Grant can be used in any state, and some colleges give their own need or merit awards, or a discount for nearby states. The federal data does not show these for out-of-state families, so the app cannot either. File the FAFSA, try the college's price calculator, and ask the college.</p></details>
+    <details><summary>What if our income is over $110,000?</summary><p>This is the highest group reported, so $120,000 and $300,000 families are averaged together. Higher incomes usually get less need-based aid.</p></details>
+    <details><summary>Why does a figure look strange?</summary><p>Some groups have very few students, so an average can jump around, even showing a lower price for a higher income. Confirm with the college.</p></details>
 
-    <h3>Students and majors</h3>
-    <p><strong>Graduate within 6 years.</strong> Of every 100 new full-time students, how many finish at that college
-    within 6 years (3 years at 2-year colleges). This is the standard federal measure, not the time a degree should
-    take. The others did not all drop out: some transfer or are still studying. Ask for the 4-year rate too.</p>
-    <p><strong>The "#" rank on each card.</strong> Where the college stands on graduation rate among the state's
-    colleges of the same length (4-year or 2-year), public and private together. #1 is the highest. It is our own
-    simple ordering of one federal figure, not an official or published ranking, and not a measure of quality.
-    Colleges that admit fewer students often rank higher.</p>
-    <p id="ratio-note" hidden><strong>Students per faculty member.</strong> The yellow label. A lower number usually means more access to
-    teachers. It is a college-wide figure, not the size of the classes your student will sit in.</p>
-    <p><strong>Seeing the ranks in order.</strong> Set "Sort by" to "Rank, #1 first". 4-year colleges are listed
-    before 2-year ones. With several states, each state has its own #1, #2 and so on.</p>
-    <p><strong>Biggest majors, and "8 in every 100".</strong> Of every 100 degrees the college awards, how many are in
-    that subject. It shows size, not quality, and not your chance of getting in.</p>
-    <p><strong>Graduates in one year.</strong> Degrees the program awarded in the latest year reported.</p>
+    <h3>Colleges and majors</h3>
+    <details id="faq-major"><summary>Which college is the best for my major?</summary>
+      <p>This app can't rank programs: the data does not measure how good each one is. To make a shortlist, choose
+      your major, set "Sort by" to "Most students graduating, first", and open the programs list on each card. That
+      finds strong colleges that offer the major, which is not the same as the best program. A high graduation rate
+      often reflects who gets admitted, and a large program is not always a better one.</p>
+      <p>Then ask each college: What do graduates of this major do a year later? Can undergraduates get internships
+      or research? Is the program accredited (this matters in fields like engineering, nursing and business)? Is it
+      hard to get into the major after being admitted to the college?</p></details>
+    <details><summary>What does "Graduate within 6 years" mean?</summary><p>Of every 100 new full-time students, how many finish at that college within 6 years (3 years at 2-year colleges). This is the standard federal measure, not the time a degree should take. The others did not all drop out: some transfer or are still studying. Ask for the 4-year rate too.</p></details>
+    <details><summary>What is the "#" rank on each card?</summary><p>Where the college stands on graduation rate among the state's colleges of the same length (4-year or 2-year), public and private together. #1 is the highest. It is our own simple ordering of one federal figure, not an official or published ranking, and not a measure of quality. Colleges that admit fewer students often rank higher.</p></details>
+    <details><summary>How do I see the ranks in order?</summary><p>Set "Sort by" to "Rank, #1 first". 4-year colleges are listed before 2-year ones. With several states, each state has its own #1, #2 and so on.</p></details>
+    <details id="ratio-note" hidden><summary>What does "students per faculty member" mean?</summary><p>The yellow label. A lower number usually means more access to teachers. It is a college-wide figure, not the size of the classes your student will sit in.</p></details>
+    <details><summary>What does "8 in every 100" mean for a major?</summary><p>Of every 100 degrees the college awards, how many are in that subject. It shows size, not quality, and not your chance of getting in.</p></details>
+    <details><summary>What does "graduates in one year" mean?</summary><p>Degrees the program awarded in the latest year reported.</p></details>
 
     <h3>About the data</h3>
-    <p><strong>How current is it?</strong> The date at the top is when we downloaded it. The figures are older. In a
-    December 2026 check of three Missouri colleges, tuition was about 4% lower than the 2026-27 price.</p>
-    <p><strong>Why no pay figures?</strong> The federal figures by college are several years old and could mislead.
-    Look up a career in the <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook
-    Handbook</a>.</p>
-    <p><strong>Not reported.</strong> No figure is available, often because the group is small.</p>
+    <details><summary>How current are the figures?</summary><p>The date at the top is when we downloaded it. The figures are older. In a December 2026 check of three Missouri colleges, tuition was about 4% lower than the 2026-27 price.</p></details>
+    <details><summary>Why are there no pay figures?</summary><p>The federal figures by college are several years old and could mislead. Look up a career in the <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>.</p></details>
+    <details><summary>Why does it say "Not reported"?</summary><p>No figure is available, often because the group is small.</p></details>
 
     <h2 id="disclaimer">Disclaimer</h2>
     <p>This app is a free tool for general information and estimates only. It is not financial, tax, legal or
@@ -524,6 +511,7 @@
 
   function render() {
     var list = shown.filter(matches).sort(compareBy($('sort').value));
+    $('major-hint').hidden = !$('major').value;
     var other = shown.length > 0 && (noHome() || severalStates() || states[0] !== $('home').value);
     $('oos').hidden = !other;
     $('oos').textContent = !other ? '' : (noHome()
@@ -680,6 +668,11 @@
   $('money-form').addEventListener('input', function () { showMoney(); render(); });
   $('money-clear').addEventListener('click', function () { $('money-form').reset(); showMoney(); render(); });
   $('money-form').addEventListener('submit', function (e) { e.preventDefault(); });
+
+  // A link to a question also opens its answer.
+  document.querySelectorAll('a[href="#faq-major"]').forEach(function (a) {
+    a.addEventListener('click', function () { $('faq-major').open = true; });
+  });
 
   // Set up
   var day = new Date(index.fetched + 'T00:00:00')

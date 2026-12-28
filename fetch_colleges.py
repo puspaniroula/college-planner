@@ -9,6 +9,7 @@ a few requests a day; a free personal key is at https://api.data.gov/signup/
 """
 
 import datetime
+import getpass
 import json
 import os
 import sys
@@ -202,7 +203,11 @@ def write_js(path, prefix, value):
 
 
 def main():
-    key = os.environ.get("SCORECARD_API_KEY", "DEMO_KEY")
+    key = os.environ.get("SCORECARD_API_KEY", "").strip()
+    if not key and sys.stdin.isatty():
+        key = getpass.getpass("Paste your College Scorecard key and press Return (it stays hidden): ").strip()
+    key = key or "DEMO_KEY"
+    print("Using the shared DEMO_KEY." if key == "DEMO_KEY" else "Using your own key.", flush=True)
 
     rows, page = [], 0
     try:
@@ -215,8 +220,10 @@ def main():
                 break
             time.sleep(0.5)
     except urllib.error.HTTPError as error:
-        sys.exit(f"College Scorecard returned {error.code} {error.reason}. "
-                 "If it says too many requests, set SCORECARD_API_KEY or try later. Nothing was changed.")
+        limit = error.headers.get("X-RateLimit-Limit")
+        left = error.headers.get("X-RateLimit-Remaining")
+        detail = f" This key allows {limit} requests per period and has {left} left." if limit else ""
+        sys.exit(f"College Scorecard returned {error.code} {error.reason}.{detail} Nothing was changed.")
     except urllib.error.URLError as error:
         sys.exit(f"Could not reach College Scorecard: {error.reason}. Nothing was changed.")
 

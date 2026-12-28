@@ -51,6 +51,9 @@
   .result { font-weight: 600; padding: 10px; border-radius: 8px; background: rgba(127,127,127,.14); }
   .with-savings { font-weight: 700; margin-top: 4px; }
   .with-savings small { display: block; font-size: .8rem; font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips:not(:empty) { margin-top: 6px; }
+  .chips button { padding: 4px 10px; font-size: .85rem; background: var(--accent-soft); border-color: var(--accent); }
   .links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .9rem; }
   .links button { margin-left: auto; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
@@ -93,10 +96,10 @@
   .price { font-size: 1.9rem; font-weight: 700; color: var(--accent); }
   .rank { border: 1px solid var(--line); color: var(--muted); }
   .rank strong { color: var(--accent); }
-  .ratio { background: var(--accent-soft); color: var(--accent); }
   .with-savings { background: var(--warm); color: var(--warm-text); border-radius: 8px; padding: 6px 10px; margin-top: 6px; }
   .savings { border: 0; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.08); border-left: 5px solid var(--accent); }
-  .clear-all button, #money-clear { background: var(--card); color: var(--accent); border: 2px solid var(--accent); font-weight: 600; }
+  .clear-all button, #money-clear { background: var(--accent); color: var(--bg); border: 2px solid var(--accent);
+    font-size: 1.05rem; font-weight: 700; padding: 11px 22px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 </style>
 </head>
 <body>
@@ -112,9 +115,12 @@
       <label>We live in
         <select id="home"></select>
       </label>
-      <label>Show colleges in
-        <select id="state"></select>
-      </label>
+      <div>
+        <label>Show colleges in (pick one or more states)
+          <select id="state"></select>
+        </label>
+        <div class="chips" id="chips"></div>
+      </div>
       <label>Search by name or city
         <input type="search" id="search" autocomplete="off" list="suggestions" placeholder="Start typing a city or college">
         <datalist id="suggestions"></datalist>
@@ -145,6 +151,7 @@
         <select id="sort">
           <option value="price">Net price, lowest first</option>
           <option value="graduation">Most students graduating, first</option>
+          <option value="rank">Rank, #1 first</option>
           <option value="name">Name</option>
         </select>
       </label>
@@ -224,6 +231,8 @@
     Colleges that admit fewer students often rank higher.</p>
     <p id="ratio-note" hidden><strong>Students per faculty member.</strong> The yellow label. A lower number usually means more access to
     teachers. It is a college-wide figure, not the size of the classes your student will sit in.</p>
+    <p><strong>Seeing the ranks in order.</strong> Set "Sort by" to "Rank, #1 first". 4-year colleges are listed
+    before 2-year ones. With several states, each state has its own #1, #2 and so on.</p>
     <p><strong>Biggest majors, and "8 in every 100".</strong> Of every 100 degrees the college awards, how many are in
     that subject. It shows size, not quality, and not your chance of getting in.</p>
     <p><strong>Graduates in one year.</strong> Degrees the program awarded in the latest year reported.</p>
@@ -307,8 +316,9 @@
   var shown = [];  // colleges in the chosen state, or in every state
   var PAGE = 30;
   var limit = PAGE;  // how many cards are on screen
-  function allStates() { return $('state').value === ''; }
-  function waiting() { return allStates() && !$('major').value && !$('search').value.trim(); }
+  var states = [];  // the states picked; none means every state
+  function severalStates() { return states.length !== 1; }
+  function waiting() { return !states.length && !$('major').value && !$('search').value.trim(); }
 
   function el(tag, text, attrs) {
     var node = document.createElement(tag);
@@ -412,6 +422,11 @@
   function compareBy(key) {
     return function (a, b) {
       if (key === 'name') return a.name.localeCompare(b.name);
+      if (key === 'rank') {  // 4-year colleges first, then by each college's rank in its own state
+        var p = rankOf(a), q = rankOf(b);
+        if (!p || !q) return !p - !q;
+        return b.years - a.years || p.place - q.place || a.state.localeCompare(b.state) || a.name.localeCompare(b.name);
+      }
       var value = key === 'price' ? netPrice : function (c) { return c[key]; };
       var x = value(a), y = value(b);
       if (x === null || y === null) return (x === null) - (y === null);  // missing values last
@@ -437,12 +452,17 @@
   }
   // Position by graduation rate among same-length colleges in the state. Filters do not change it.
   // Compares the rounded figure shown on the card, so equal figures share a rank.
-  function rankBadge(c) {
+  function rankOf(c) {
     if (c.graduation === null) return null;
     var group = shown.filter(function (o) { return o.state === c.state && o.years === c.years && o.graduation !== null; });
     var place = 1 + group.filter(function (o) { return Math.round(o.graduation * 100) > Math.round(c.graduation * 100); }).length;
+    return { place: place, total: group.length };
+  }
+  function rankBadge(c) {
+    var rank = rankOf(c);
+    if (!rank) return null;
     var badge = el('div', null, { class: 'rank' });
-    badge.append(el('strong', '#' + place + ' of ' + group.length), el('span', 'graduation rate' + (allStates() ? ' in ' + c.state : '')));
+    badge.append(el('strong', '#' + rank.place + ' of ' + rank.total), el('span', 'graduation rate' + (severalStates() ? ' in ' + c.state : '')));
     return badge;
   }
 
@@ -452,7 +472,7 @@
     var picked = pickedAt(c.id) >= 0;
 
     var title = el('div', null, { class: 'title' });
-    title.append(el('h2', c.name), el('div', c.city + (allStates() ? ', ' + c.state : '') + ' · ' + kind(c), { class: 'muted' }));
+    title.append(el('h2', c.name), el('div', c.city + (severalStates() ? ', ' + c.state : '') + ' · ' + kind(c), { class: 'muted' }));
     var head = el('div', null, { class: 'card-head' });
     head.append(title);
     var badge = rankBadge(c);
@@ -504,22 +524,22 @@
 
   function render() {
     var list = shown.filter(matches).sort(compareBy($('sort').value));
-    var other = shown.length > 0 && (noHome() || allStates() || $('state').value !== $('home').value);
+    var other = shown.length > 0 && (noHome() || severalStates() || states[0] !== $('home').value);
     $('oos').hidden = !other;
     $('oos').textContent = !other ? '' : (noHome()
       ? 'Public colleges show both in-state and out-of-state tuition. Choose where you live to see net price.'
-      : allStates() ? 'Public colleges outside your state show out-of-state tuition, not net price.'
+      : severalStates() ? 'Public colleges outside your state show out-of-state tuition, not net price.'
       : 'Public colleges here show out-of-state tuition, not net price, because you live in another state.') +
       ($('sort').value === 'price' ? ' They are listed after private colleges.' : '');
     $('cards').replaceChildren.apply($('cards'), list.slice(0, limit).map(card));
     $('more').hidden = list.length <= limit;
     $('more').textContent = 'Show more (' + (list.length - limit).toLocaleString() + ' left)';
-    $('count').textContent = waiting() ? 'Choose a major to search every state, or choose a state to begin.'
+    $('count').textContent = waiting() ? 'Choose a major to search every state, or pick one or more states to begin.'
       : list.length ? list.length.toLocaleString() + ' colleges' : 'No colleges match these filters.';
     // Say why the income menu has no effect, instead of letting it look broken.
     var away = list.filter(outOfState).length;
     var none = list.length > 0 && away === list.length;
-    var place = STATE_NAMES[$('state').value] || 'Out-of-state';
+    var place = severalStates() ? 'Out-of-state' : STATE_NAMES[states[0]];
     $('income').disabled = none;
     $('income-hint').hidden = !away;
     $('income-hint').textContent = noHome()
@@ -679,6 +699,8 @@
   // Set every field ourselves, because some browsers refill forms after a refresh.
   function reset() {
     $('search').value = '';
+    states = [];
+    showChips();
     $('money-form').reset();
     showMoney();
     FILTERS.forEach(function (id) { $(id).selectedIndex = 0; });
@@ -693,39 +715,61 @@
     $('suggestions').replaceChildren.apply($('suggestions'),
       cities.concat(names).map(function (value) { return el('option', null, { value: value }); }));
   }
+  function showChips() {
+    $('state').options[0].textContent = states.length ? 'Add another state…' : 'All states';
+    $('state').value = '';
+    $('chips').replaceChildren.apply($('chips'), states.map(function (code) {
+      var chip = el('button', STATE_NAMES[code] + ' ✕', { type: 'button', 'aria-label': 'Remove ' + STATE_NAMES[code] });
+      chip.addEventListener('click', function () {
+        states = states.filter(function (other) { return other !== code; });
+        limit = PAGE;
+        showChips();
+        showState();
+      });
+      return chip;
+    }));
+  }
+
   var loaded = null;  // which choice `shown` holds
   function showState() {
-    var code = $('state').value;
+    var choice = states.join() || '*';
     if (waiting()) { loaded = null; shown = []; suggest([]); showSubtitle(); render(); return; }
-    if (loaded === code) { render(); return; }
-    loaded = code;
+    if (loaded === choice) { render(); return; }
+    loaded = choice;
     shown = [];
     $('cards').replaceChildren();
     $('more').hidden = true;
     $('count').textContent = 'Loading…';
-    var codes = code ? [code] : Object.keys(index.states);
+    var codes = states.length ? states : Object.keys(index.states);
     Promise.all(codes.map(loadState)).then(function (lists) {
-      if (loaded !== code) return;  // the choice changed while loading
+      if (loaded !== choice) return;  // the choice changed while loading
       shown = [].concat.apply([], lists);
       if (shown.some(function (c) { return c.ratio; })) $('ratio-note').hidden = false;
       suggest(shown);
       showSubtitle();
       render();
     }).catch(function () {
-      if (loaded !== code) return;
+      if (loaded !== choice) return;
       loaded = null;
       $('count').textContent = 'Could not load the colleges. Check your connection and choose again.';
     });
   }
   function showSubtitle() {
-    var code = $('state').value;
+    var where = !states.length ? 'all states'
+      : states.length > 3 ? states.length + ' states'
+      : states.map(function (code) { return STATE_NAMES[code]; }).join(', ');
     $('subtitle').textContent = !shown.length ? 'Compare public and private non-profit colleges by state or major'
-      : shown.length.toLocaleString() + ' public and private non-profit colleges in ' + (code ? STATE_NAMES[code] : 'all states');
+      : shown.length.toLocaleString() + ' public and private non-profit colleges in ' + where;
   }
 
   FILTERS.concat('search').forEach(function (id) {
     $(id).addEventListener('input', function () {
       limit = PAGE;
+      if (id === 'state') {
+        var code = $('state').value;
+        if (code && states.indexOf(code) < 0) states.push(code);
+        showChips();
+      }
       showState();
     });
   });

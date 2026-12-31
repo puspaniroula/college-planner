@@ -54,6 +54,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips:not(:empty) { margin-top: 6px; }
   .chips button { padding: 4px 10px; font-size: .85rem; background: var(--accent-soft); border-color: var(--accent); }
+  .savings input[aria-invalid="true"] { border: 2px solid #c0392b; }
   .links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .9rem; }
   .links button { margin-left: auto; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
@@ -152,7 +153,7 @@
       </label>
       <label>Sort by
         <select id="sort">
-          <option value="price">Net price, lowest first</option>
+          <option value="price">Net price, lowest first (no net price last)</option>
           <option value="graduation">Most students graduating, first</option>
           <option value="rank">Rank, #1 first</option>
           <option value="name">Name</option>
@@ -205,7 +206,8 @@
     <details><summary>What is "net price per year"?</summary><p>Tuition, fees, books, housing and food for one year, minus grants and scholarships. It is an average of what past students with federal aid paid. Choose your family's income above to see the average for that income group. Your own price may differ.</p></details>
     <details><summary>Is the Pell Grant already taken off?</summary><p>Yes. Net price subtracts grants and scholarships from the federal government (including Pell), the state and the college. Loans are not subtracted, so you may still borrow to cover the net price.</p></details>
     <details><summary>What is the difference between grants, scholarships and loans?</summary><p>"Financial aid" means all help with paying. Grants and scholarships are free money you do not repay. Loans must be paid back with interest.</p></details>
-    <details><summary>What does "Your savings could add up to" mean?</summary><p>Appears when you type amounts in the savings box. It is a worst case: the most your savings could raise your SAI in a year, as if need-based aid fell by that full amount, and never more than the gap between net price and the cost before aid. You may pay much less than this, or nothing extra. Do not enter retirement accounts or your home. Tuition itself does not change.</p></details>
+    <details><summary>What does "Your savings could add up to" mean?</summary><p>Appears when you type amounts in the savings box. It is a worst case: the most your savings could raise your SAI in a year, as if need-based aid fell by that full amount, and never more than the gap between net price and the cost before aid. You may pay much less than this, or nothing extra. If you pick an income under $75,000, it shows a range from $0, because savings may not count at all.
+    Do not enter retirement accounts or your home. Tuition itself does not change.</p></details>
     <details><summary>What do I see for a public college in another state?</summary><p>You see out-of-state tuition and fees only, without housing, food or aid. The list price is the same for every income, but what you pay may not be.</p></details>
     <details><summary>Does family income matter out of state?</summary><p>Yes, for aid. A Pell Grant can be used in any state, and some colleges give their own need or merit awards, or a discount for nearby states. The federal data does not show these for out-of-state families, so the app cannot either. File the FAFSA, try the college's price calculator, and ask the college.</p></details>
     <details><summary>What if our income is over $110,000?</summary><p>This is the highest group reported, so $120,000 and $300,000 families are averaged together. Higher incomes usually get less need-based aid.</p></details>
@@ -488,6 +490,7 @@
       ['Graduate within ' + c.years * 1.5 + ' years', finishers(c)]
     ];
     if (major) rows.push(['Degrees that are in ' + major, inHundred(share(c, major))]);
+    if (!c.public && c.tuitionIn === c.tuitionOut) rows.splice(0, 2, ['Tuition and fees', money(c.tuitionIn)]);
     node.append(facts(away && noHome() ? rows.slice(2) : rows));
     if (major) {
       var box = el('details');
@@ -523,6 +526,7 @@
     $('more').hidden = list.length <= limit;
     $('more').textContent = 'Show more (' + (list.length - limit).toLocaleString() + ' left)';
     $('count').textContent = waiting() ? 'Choose a major to search every state, or pick one or more states to begin.'
+      : loaded !== null && !shown.length ? 'Loading…'
       : list.length ? list.length.toLocaleString() + ' colleges' : 'No colleges match these filters.';
     // Say why the income menu has no effect, instead of letting it look broken.
     var away = list.filter(outOfState).length;
@@ -534,13 +538,15 @@
       ? (none ? 'Choose where you live to use this for public colleges.' : 'Changes private colleges only until you choose where you live.')
       : none
       ? 'Not used here. ' + place + ' public colleges charge your family out-of-state tuition. Aid may still lower what you pay.'
-      : 'Changes private colleges only, not ' + place + ' public colleges.';
+      : 'Changes private colleges and public colleges in ' + STATE_NAMES[$('home').value] +
+        '. Public colleges in other states show the same out-of-state tuition at every income.';
     renderBar();
   }
 
   function renderBar() {
     $('bar').hidden = !picks.length || !$('compare').hidden;
-    $('picked').textContent = picks.length + ' of ' + MAX_PICKS + ' selected';
+    $('picked').textContent = picks.length + ' of ' + MAX_PICKS + ' selected' +
+      (picks.length < 2 ? '. Pick 1 more.' : picks.length >= MAX_PICKS ? ' (the most).' : '');
     $('show').disabled = picks.length < 2;
   }
 
@@ -633,12 +639,23 @@
 
   // Federal formula for a dependent student. Parents' assets: 12% of net worth joins income, which is then
   // assessed at 22% to 47%. Student's assets: 20%. The parents' asset allowance is left out, so this is an upper figure.
-  function amount(id) { return Math.max(0, Number($(id).value) || 0); }
+  var MAX_AMOUNT = 10000000;
+  function valid(input) {
+    var n = Number(input.value);
+    return !input.validity.badInput && n >= 0 && n <= MAX_AMOUNT;
+  }
+  function badAmounts() {
+    return Array.prototype.filter.call($('money-form').querySelectorAll('input'), function (i) { return !valid(i); });
+  }
+  // Nothing is worked out while any amount is wrong.
+  function amount(id) { return badAmounts().length ? 0 : Number($(id).value) || 0; }
   // The most that savings could add to SAI in a year, from the amounts typed in the box.
   function savingsEffect() {
     return (amount('p-cash') + amount('p-invest') + amount('p-529')) * 0.12 * 0.47 + amount('s-money') * 0.2;
   }
   // Worst case: need-based aid drops by the full SAI increase, never past the cost before aid.
+  // Incomes under $75,000 may be exempt from reporting savings (the federal cut-off is $60,000, with conditions).
+  function lowIncome() { return ['0', '1', '2'].indexOf($('income').value) >= 0; }
   function savingsLine(c) {
     var extra = savingsEffect();
     if (!extra) return null;
@@ -649,19 +666,24 @@
     if (c.sticker !== null) most = Math.max(price, Math.min(most, c.sticker));
     if (most <= price) return null;
     var box = el('div', null, { class: 'with-savings' });
-    box.append(el('div', 'Your savings could add up to ' + money(most - price) + ' a year'),
-               el('small', 'Worst case, if need-based aid drops. Retirement and your home don\'t count.'));
+    box.append(el('div', 'Your savings could add ' + (lowIncome() ? '$0 to ' : 'up to ') + money(most - price) + ' a year'),
+               el('small', lowIncome() ? 'At your income, savings may not count at all. Check the conditions in the savings box.'
+                                       : 'Worst case, if need-based aid drops. Retirement and your home don\'t count.'));
     return box;
   }
   function showMoney() {
     var parents = amount('p-cash') + amount('p-invest') + amount('p-529');
     var student = amount('s-money');
     var box = $('money-result');
+    var bad = badAmounts();
+    $('money-form').querySelectorAll('input').forEach(function (i) { i.setAttribute('aria-invalid', bad.indexOf(i) >= 0); });
+    if (bad.length) { box.textContent = 'Check the outlined box: enter an amount from $0 to ' + money(MAX_AMOUNT) + '.'; return; }
     if (!parents && !student) { box.textContent = 'Enter amounts to see how they count.'; return; }
     var low = parents * 0.12 * 0.22 + student * 0.2, high = parents * 0.12 * 0.47 + student * 0.2;
     var lines = ['These could raise your SAI by about ' +
       (money(low) === money(high) ? money(high) : money(low) + ' to ' + money(high)) + ' for one year.'];
     if (parents) lines.push('Parents\' money (' + money(parents) + '): about ' + money(parents * 0.12 * 0.22) + ' to ' + money(parents * 0.12 * 0.47) + '.');
+    if (lowIncome()) lines.push('At the income you chose, savings may not count at all, so this could be $0.');
     if (student) lines.push('Student\'s money (' + money(student) + '): about ' + money(student * 0.2) + '.');
     box.replaceChildren.apply(box, lines.map(function (t) { return el('div', t); }));
   }
@@ -758,6 +780,7 @@
   FILTERS.concat('search').forEach(function (id) {
     $(id).addEventListener('input', function () {
       limit = PAGE;
+      if (id === 'income') showMoney();
       if (id === 'state') {
         var code = $('state').value;
         if (code && states.indexOf(code) < 0) states.push(code);

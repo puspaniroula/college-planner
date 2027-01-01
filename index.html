@@ -615,6 +615,13 @@
     if (again) again.focus({ preventScroll: true });
   }
 
+  // How a degree's cost range compares with the savings typed in.
+  function gap(saved, low, high) {
+    if (saved >= high) return 'covered';
+    if (saved >= low) return 'covered at the low figure, ' + money(high - saved) + ' short at the high one';
+    return money(low - saved) + (high > low ? ' to ' + money(high - saved) : '') + ' short';
+  }
+
   function renderTable() {
     var chosen = picks.map(find).filter(Boolean);
     var rows = [
@@ -627,8 +634,13 @@
         if (outOfState(c)) return unavailable();
         if (price === null) return 'Not reported';
         var added = savingsAdd(c);
-        return money(price * c.years) + (added ? ' to ' + money((price + added) * c.years) + ' with your savings' : '') +
-          ' (' + c.years + ' years)';
+        var low = price * c.years, high = (price + added) * c.years;
+        var text = money(low) + (added ? ' to ' + money(high) + ' with your savings' : '') + ' (' + c.years + ' years)';
+        var saved = AMOUNTS.reduce(function (n, id) { return n + amount(id); }, 0);
+        if (!saved) return text;
+        var cell = el('div', text);
+        cell.append(el('div', 'Compared with the ' + money(saved) + ' you entered: ' + gap(saved, low, high) + '.', { class: 'same' }));
+        return cell;
       }],
       ['Average cost before aid', function (c) { return outOfState(c) ? '—' : money(c.sticker); }],
       ['Grants and scholarships, incl. Pell (about)', function (c) { return outOfState(c) ? '—' : minus(grants(c)); }],
@@ -688,7 +700,8 @@
 
   var note = el('p', '*Today’s yearly net price times the normal number of years. It ignores price increases, ' +
                 'extra terms and aid that is not renewed. A range with savings assumes ' +
-                'your savings add the same amount every year; it is a high figure if you spend them down.', { class: 'muted' });
+                'your savings add the same amount every year; it is a high figure if you spend them down. The comparison with your savings counts every amount you entered, ' +
+                'though you may not want to spend it all on college, and prices usually rise.', { class: 'muted' });
   $('compare').append(note);
 
   function showCompare(on) {
@@ -748,10 +761,11 @@
     if (bad.length) { box.textContent = 'Check the outlined box: enter an amount from $0 to ' + money(MAX_AMOUNT) + '.'; return; }
     if (!parents && !student) { box.textContent = 'Enter amounts to see how they count.'; return; }
     var low = parents * 0.12 * 0.22 + student * 0.2, high = parents * 0.12 * 0.47 + student * 0.2;
-    var lines = ['These could raise your SAI by about ' +
-      (money(low) === money(high) ? money(high) : money(low) + ' to ' + money(high)) + ' for one year.'];
+    var range = lowIncome() ? '$0 to about ' + money(high)
+      : 'about ' + (money(low) === money(high) ? money(high) : money(low) + ' to ' + money(high));
+    var lines = ['These could raise your SAI by ' + range + ' for one year.'];
+    if (lowIncome()) lines.push('At the income you chose, savings may not count at all. If they do count:');
     if (parents) lines.push('Parents\' money (' + money(parents) + '): about ' + money(parents * 0.12 * 0.22) + ' to ' + money(parents * 0.12 * 0.47) + '.');
-    if (lowIncome()) lines.push('At the income you chose, savings may not count at all, so this could be $0.');
     if (student) lines.push('Student\'s money (' + money(student) + '): about ' + money(student * 0.2) + '.');
     box.replaceChildren.apply(box, lines.map(function (t) { return el('div', t); }));
   }

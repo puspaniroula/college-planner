@@ -163,6 +163,7 @@
         </select>
       </label>
     </div>
+    <p class="muted"><a href="#savings" id="savings-link">Add your savings</a> to see how they may change the price.</p>
     <p class="clear-all"><button type="button" id="reset" class="primary">✕ Clear all</button></p>
     <label class="check"><input type="checkbox" id="remember"> Remember my choices and savings amounts on this device</label>
     <p class="muted">Leave this unticked on a shared computer. Nothing is sent anywhere. Unticking it, or Clear all, erases what was saved.</p>
@@ -220,7 +221,7 @@
     <h2 id="faq">Frequently asked questions</h2>
 
     <h3>Cost and aid</h3>
-    <details><summary>What is "net price per year"?</summary><p>Tuition, fees, books, housing and food for one year, minus grants and scholarships. It is an average of what past students with federal aid paid. Choose your family's income above to see the average for that income group. Your own price may differ.</p></details>
+    <details><summary>What is "net price per year"?</summary><p>Tuition, fees, books, housing, food, travel and personal costs for one year, minus grants and scholarships. It is an average of what past students with federal aid paid. Choose your family's income above to see the average for that income group. Your own price may differ, and no planning tool can know your aid offer until it arrives. For an estimate for your family, use the college's price calculator, linked on its card.</p></details>
     <details><summary>Is the Pell Grant already taken off?</summary><p>Yes. Net price subtracts grants and scholarships from the federal government (including Pell), the state and the college. Loans are not subtracted, so you may still borrow to cover the net price.</p></details>
     <details><summary>What is the difference between grants, scholarships and loans?</summary><p>"Financial aid" means all help with paying. Grants and scholarships are free money you do not repay. Loans must be paid back with interest.</p></details>
     <details><summary>What does "Your savings could add up to" mean?</summary><p>Appears when you type amounts in the savings box. It is a worst case: the most your savings could raise your SAI in a year, as if need-based aid fell by that full amount, and never more than the gap between net price and the cost before aid. You may pay much less than this, or nothing extra. If you pick an income under $75,000, it shows a range from $0, because savings may not count at all.
@@ -772,6 +773,8 @@
   $('money-form').addEventListener('input', function () { showMoney(); render(); });
   $('money-clear').addEventListener('click', function () { $('money-form').reset(); showMoney(); render(); });
   $('money-form').addEventListener('submit', function (e) { e.preventDefault(); });
+
+  $('savings-link').addEventListener('click', function () { $('savings').open = true; });
 
   // A link to a question also opens its answer.
   document.querySelectorAll('a[href="#faq-major"]').forEach(function (a) {

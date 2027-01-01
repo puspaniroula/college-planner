@@ -59,7 +59,7 @@ allows. Not affiliated with or endorsed by any college or government agency.
 
 ## Privacy
 
-No accounts and no server storing data. Nothing is saved: refreshing the page clears all choices.
+No accounts and no server storing data. Refreshing clears all choices unless you tick "Remember my choices and savings amounts on this device", which keeps them in that browser only.
 Do not commit any family's financial details.
 
 ## Feedback questions for parents

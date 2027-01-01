@@ -164,9 +164,22 @@
       </label>
     </div>
     <p class="clear-all"><button type="button" id="reset" class="primary">✕ Clear all</button></p>
+    <label class="check"><input type="checkbox" id="remember"> Remember my choices and savings amounts on this device</label>
+    <p class="muted">Leave this unticked on a shared computer. Nothing is sent anywhere. Unticking it, or Clear all, erases what was saved.</p>
+    <details class="savings" id="limits">
+      <summary>What this app doesn't do</summary>
+      <p>It does not track deadlines, estimate loans or monthly payments, work out transfer (2+2) costs, or give a full
+      aid estimate. Check these yourself, early:</p>
+      <p><a href="https://studentaid.gov/apply-for-aid/fafsa/fafsa-deadlines" target="_blank" rel="noopener">FAFSA deadlines</a>
+      (federal and state; colleges set their own too, and some also require the CSS Profile)</p>
+      <p><a href="https://dhewd.mo.gov/ppc/grants-scholarships" target="_blank" rel="noopener">Missouri grants and scholarships</a>
+      (for Missouri families, including A+, Bright Flight and Access Missouri)</p>
+      <p><a href="https://studentaid.gov/repayment-calculator/" target="_blank" rel="noopener">Federal loan repayment calculator</a>
+      (monthly payments on federal student loans)</p>
+    </details>
     <details class="savings" id="savings">
       <summary>How do our savings and 529 affect financial aid?</summary>
-      <p class="muted">For a student who still depends on parents. Nothing you type is saved or sent anywhere.</p>
+      <p class="muted">For a student who still depends on parents. Nothing you type is sent anywhere. It is saved on this device only if you tick "Remember".</p>
       <form id="money-form" autocomplete="off">
         <label>Parents' cash, savings and checking<input type="number" min="0" inputmode="numeric" id="p-cash" placeholder="$"></label>
         <label>Parents' investments and second property, not retirement (value minus debt)<input type="number" min="0" inputmode="numeric" id="p-invest" placeholder="$"></label>
@@ -247,7 +260,7 @@
     allows.</p>
     <p>This app is not affiliated with or endorsed by any college or government agency.</p>
     <p>Source: U.S. Department of Education, <a href="https://collegescorecard.ed.gov/" target="_blank" rel="noopener">College Scorecard</a>.
-    Figures lag by a year or more. Your choices are not saved: refreshing the page clears them.</p>
+    Figures lag by a year or more. Refreshing the page clears your choices unless you tick "Remember my choices".</p>
   </footer>
 </main>
 
@@ -302,8 +315,8 @@
   function either(inState, outState) { return 'In-state ' + inState + ' · Out-of-state ' + outState; }
   function unavailable() { return noHome() ? 'Choose where you live' : 'Not available out of state'; }
 
-  // Nothing is remembered: every visit and refresh starts clean. This also removes
-  // choices that earlier versions saved in the browser.
+  // Every visit starts clean unless the family ticks "Remember". This also removes
+  // choices that earlier versions saved in the browser without asking.
   try { localStorage.removeItem('filters'); localStorage.removeItem('picks'); } catch (e) {}
   var picks = [];
   var shown = [];  // colleges in the chosen state, or in every state
@@ -611,7 +624,11 @@
       }],
       ['Net price for the whole degree*', function (c) {
         var price = netPrice(c);
-        return outOfState(c) ? unavailable() : price === null ? 'Not reported' : money(price * c.years) + ' (' + c.years + ' years)';
+        if (outOfState(c)) return unavailable();
+        if (price === null) return 'Not reported';
+        var added = savingsAdd(c);
+        return money(price * c.years) + (added ? ' to ' + money((price + added) * c.years) + ' with your savings' : '') +
+          ' (' + c.years + ' years)';
       }],
       ['Average cost before aid', function (c) { return outOfState(c) ? '—' : money(c.sticker); }],
       ['Grants and scholarships, incl. Pell (about)', function (c) { return outOfState(c) ? '—' : minus(grants(c)); }],
@@ -622,8 +639,9 @@
         if (noHome() && c.public) return either(money(campusTotal(c, c.tuitionIn)), money(campusTotal(c, c.tuitionOut)));
         return money(campusTotal(c)) + (outOfState(c) ? ' (out-of-state)' : '');
       }],
-      ['In-state tuition', function (c) { return money(c.tuitionIn); }],
-      ['Out-of-state tuition', function (c) { return money(c.tuitionOut); }],
+      ['Tuition and fees', function (c) {
+        return !c.public && c.tuitionIn === c.tuitionOut ? money(c.tuitionIn) : either(money(c.tuitionIn), money(c.tuitionOut));
+      }],
       ['Admission rate', function (c) { return percent(c.admission); }],
       ['Students who start and graduate here', function (c) {
         return finishers(c) + (c.graduation === null ? '' : ', within ' + c.years * 1.5 + ' years');
@@ -669,7 +687,8 @@
   }
 
   var note = el('p', '*Today’s yearly net price times the normal number of years. It ignores price increases, ' +
-                'extra terms and aid that is not renewed.', { class: 'muted' });
+                'extra terms and aid that is not renewed. A range with savings assumes ' +
+                'your savings add the same amount every year; it is a high figure if you spend them down.', { class: 'muted' });
   $('compare').append(note);
 
   function showCompare(on) {
@@ -699,17 +718,23 @@
   // Worst case: need-based aid drops by the full SAI increase, never past the cost before aid.
   // Incomes under $75,000 may be exempt from reporting savings (the federal cut-off is $60,000, with conditions).
   function lowIncome() { return ['0', '1', '2'].indexOf($('income').value) >= 0; }
+  // The most savings could add to one year's net price here, never past the cost before aid.
+  function savingsAdd(c) {
+    var price = netPrice(c), extra = savingsEffect();
+    if (!extra || price === null) return 0;
+    var most = price + extra;
+    if (c.sticker !== null) most = Math.max(price, Math.min(most, c.sticker));
+    return most - price;
+  }
   function savingsLine(c) {
     var extra = savingsEffect();
     if (!extra) return null;
     if (outOfState(c)) return el('div', 'Savings don\'t change this list price.', { class: 'with-savings' });
     var price = netPrice(c);
-    if (price === null) return null;
-    var most = price + extra;
-    if (c.sticker !== null) most = Math.max(price, Math.min(most, c.sticker));
-    if (most <= price) return null;
+    var added = savingsAdd(c);
+    if (!added) return null;
     var box = el('div', null, { class: 'with-savings' });
-    box.append(el('div', 'Your savings could add ' + (lowIncome() ? '$0 to ' : 'up to ') + money(most - price) + ' a year on top of this price'),
+    box.append(el('div', 'Your savings could add ' + (lowIncome() ? '$0 to ' : 'up to ') + money(added) + ' a year on top of this price'),
                el('small', lowIncome() ? 'At your income, savings may not count at all. Check the conditions in the savings box.'
                                        : 'Worst case, if need-based aid drops. Retirement and your home don\'t count.'));
     return box;
@@ -767,9 +792,49 @@
     opened = {};
     homeChip = null;
   }
+  $('remember').checked = false;
   reset();
   // A page restored by the back button keeps its old contents, so load it afresh.
   window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+
+  var SAVED = 'planner';
+  var AMOUNTS = ['p-cash', 'p-invest', 'p-529', 's-money'];
+  function save() {
+    try {
+      if (!$('remember').checked) { localStorage.removeItem(SAVED); return; }
+      var data = { states: states, homeChip: homeChip, picks: picks, search: $('search').value, small: $('small').checked };
+      FILTERS.concat(AMOUNTS).forEach(function (id) { if (id !== 'state') data[id] = $(id).value; });
+      localStorage.setItem(SAVED, JSON.stringify(data));
+    } catch (e) {}  // storage can be blocked; the app still works
+  }
+  function restore() {
+    var data;
+    try { data = JSON.parse(localStorage.getItem(SAVED)); } catch (e) {}
+    if (!data) return;
+    $('remember').checked = true;
+    FILTERS.forEach(function (id) {
+      if (id === 'state') return;
+      $(id).value = data[id];
+      if ($(id).selectedIndex < 0) $(id).selectedIndex = 0;
+    });
+    AMOUNTS.forEach(function (id) { $(id).value = data[id] || ''; });
+    $('search').value = data.search || '';
+    $('small').checked = !!data.small;
+    states = (data.states || []).filter(function (code) { return index.states[code]; });
+    homeChip = data.homeChip || null;
+    showChips();
+    showMoney();
+    var wanted = (data.picks || []).filter(function (p) { return index.states[p.state]; }).slice(0, MAX_PICKS);
+    // Compare picks may be in states not on screen, so load those first.
+    Promise.all(wanted.map(function (p) { return loadState(p.state); })).then(function () {
+      picks = wanted.filter(find);
+      if (loaded !== null && !shown.length) renderBar(); else render();
+    }).catch(function () {});
+  }
+  // Save after anything the family does. The wait lets the app's own handlers run first.
+  ['input', 'change', 'click'].forEach(function (type) {
+    document.addEventListener(type, function () { setTimeout(save, 0); });
+  });
 
   function suggest(colleges) {
     var cities = Array.from(new Set(colleges.map(function (c) { return c.city; }))).sort();
@@ -845,6 +910,7 @@
     });
   });
   $('reset').addEventListener('click', function () {
+    $('remember').checked = false;
     reset();
     picks = [];
     limit = PAGE;
@@ -858,6 +924,7 @@
   $('clear').addEventListener('click', function () {
     picks = []; render();
   });
+  restore();
   showState();
 })();
 </script>

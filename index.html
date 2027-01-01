@@ -42,6 +42,9 @@
   .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .rank { flex: none; text-align: center; border: 2px solid currentColor; border-radius: 8px; padding: 4px 8px; line-height: 1.3; }
   .rank strong { display: block; font-size: 1rem; }
+  .check { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: .875rem; }
+  .check[hidden] { display: none; }
+  .check input { width: auto; flex: none; }
   .rank span { display: block; font-size: .7rem; }
   .ratio { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: #ffd95a; color: #1f1a00; font-weight: 700; font-size: .9rem; }
   .savings { border: 2px solid currentColor; border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: .9rem; }
@@ -155,7 +158,7 @@
         <select id="sort">
           <option value="price">Net price, lowest first (no net price last)</option>
           <option value="graduation">Most students graduating, first</option>
-          <option value="rank">Rank, #1 first</option>
+          <option value="rank">Graduation rank within each state</option>
           <option value="name">Name</option>
         </select>
       </label>
@@ -187,6 +190,7 @@
     </details>
     <p class="muted">Curious about pay? Look up a career in the
       <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">Occupational Outlook Handbook</a>.</p>
+    <label class="check" id="small-row" hidden><input type="checkbox" id="small"> Include colleges with under 500 students</label>
     <p class="muted" id="oos" hidden></p>
     <p class="muted" id="count" aria-live="polite"></p>
     <div class="cards" id="cards"></div>
@@ -224,7 +228,7 @@
       hard to get into the major after being admitted to the college?</p></details>
     <details><summary>What does "Graduate within 6 years" mean?</summary><p>Of every 100 new full-time students, how many finish at that college within 6 years (3 years at 2-year colleges). This is the standard federal measure, not the time a degree should take. The others did not all drop out: some transfer or are still studying. Ask for the 4-year rate too.</p></details>
     <details><summary>What is the "#" rank on each card?</summary><p>Where the college stands on graduation rate among the state's colleges of the same length (4-year or 2-year), public and private together. #1 is the highest. It is our own simple ordering of one federal figure, not an official or published ranking, and not a measure of quality. Colleges that admit fewer students often rank higher.</p></details>
-    <details><summary>How do I see the ranks in order?</summary><p>Set "Sort by" to "Rank, #1 first". 4-year colleges are listed before 2-year ones. With several states, each state has its own #1, #2 and so on.</p></details>
+    <details><summary>How do I see the ranks in order?</summary><p>Set "Sort by" to "Graduation rank within each state". 4-year colleges are listed before 2-year ones. With several states, each state has its own #1, #2 and so on.</p></details>
     <details id="ratio-note" hidden><summary>What does "students per faculty member" mean?</summary><p>The yellow label. A lower number usually means more access to teachers. It is a college-wide figure, not the size of the classes your student will sit in.</p></details>
     <details><summary>What does "8 in every 100" mean for a major?</summary><p>Of every 100 degrees the college awards, how many are in that subject. It shows size, not quality, and not your chance of getting in.</p></details>
     <details><summary>What does "graduates in one year" mean?</summary><p>Degrees the program awarded in the latest year reported.</p></details>
@@ -349,12 +353,19 @@
     return outOfState(c) || c.sticker === null || netPrice(c) === null ? null : c.sticker - netPrice(c);
   }
   function minus(n) { return n === null ? 'Not reported' : '− ' + money(n); }
-  function breakdown(c) {
+  var opened = {};  // which sections are open, so redrawing a card does not close them
+  function section(key) {
     var box = el('details');
+    box.open = !!opened[key];
+    box.addEventListener('toggle', function () { opened[key] = box.open; });
+    return box;
+  }
+  function breakdown(c) {
+    var box = section('cost' + c.id);
     box.append(el('summary', 'Break down the cost'));
     box.append(el('h3', 'Living on campus, one year, before aid'));
     box.append(facts([
-      ['Tuition and fees (' + (noHome() && c.public ? 'in-state / out-of-state' : outOfState(c) ? 'out-of-state' : 'in-state') + ')',
+      ['Tuition and fees' + (!c.public ? '' : ' (' + (noHome() ? 'in-state / out-of-state' : outOfState(c) ? 'out-of-state' : 'in-state') + ')'),
        noHome() && c.public ? money(c.tuitionIn) + ' / ' + money(c.tuitionOut) : money(tuition(c))],
       ['Housing and food', money(c.housing)],
       ['Books and supplies', money(c.books)],
@@ -397,11 +408,31 @@
     return c.majors.slice(0, 3).map(function (m) { return m[0] + ' ' + sharePercent(m[1]); }).join(', ') || 'Not reported';
   }
 
+  // Short names people type, which are not part of the official name.
+  var NICKNAMES = {
+    'mizzou': 'University of Missouri-Columbia',
+    'washu': 'Washington University in St Louis',
+    'wash u': 'Washington University in St Louis',
+    'mit': 'Massachusetts Institute of Technology',
+    'ucla': 'University of California-Los Angeles',
+    'usc': 'University of Southern California',
+    'slu': 'Saint Louis University',
+    'missouri s&t': 'Missouri University of Science and Technology',
+    'uiuc': 'University of Illinois Urbana-Champaign',
+    'unc': 'University of North Carolina at Chapel Hill',
+    'georgia tech': 'Georgia Institute of Technology-Main Campus',
+    'uc berkeley': 'University of California-Berkeley',
+    'lsu': 'Louisiana State University and Agricultural & Mechanical College',
+    'upenn': 'University of Pennsylvania',
+    'nyu': 'New York University'
+  };
+
   function matches(c) {
     var text = $('search').value.trim().toLowerCase();
     var type = $('type').value;
     var major = $('major').value;
-    if (text && (c.name + ' ' + c.city).toLowerCase().indexOf(text) < 0) return false;
+    var full = NICKNAMES[text];  // a nickname shows only the college it stands for
+    if (full ? c.name !== full : text && (c.name + ' ' + c.city).toLowerCase().indexOf(text) < 0) return false;
     if (type === 'two' && c.years !== 2) return false;
     if (type === 'public4' && !(c.public && c.years === 4)) return false;
     if (type === 'private4' && !(!c.public && c.years === 4)) return false;
@@ -468,6 +499,10 @@
     if (badge) head.append(badge);
     node.append(head);
     if (c.ratio) node.append(el('div', c.ratio + (c.ratio === 1 ? ' student' : ' students') + ' per faculty member', { class: 'ratio' }));
+    var admits = c.admission === null ? 'Admission rate not reported'
+      : 'Admits about ' + Math.round(c.admission * 100) + ' in 100 applicants';
+    var size = c.students === null ? '' : ' · ' + c.students.toLocaleString('en-US') + (c.students === 1 ? ' student' : ' students');
+    node.append(el('div', admits + size, { class: 'muted' }));
     var away = outOfState(c);
     if (away && noHome()) {
       node.append(facts([['In-state tuition', money(c.tuitionIn)], ['Out-of-state tuition', money(c.tuitionOut)]]),
@@ -476,7 +511,8 @@
     } else {
       node.append(el('div', money(away ? c.tuitionOut : netPrice(c)), { class: 'price' }),
                   el('div', away ? 'out-of-state tuition and fees per year, before aid. Housing not included.'
-                                 : 'net price per year', { class: 'muted' }));
+                                 : $('income').value === '' ? 'net price per year. An average for all incomes, not your price.'
+                                 : 'net price per year. An average for your income range.', { class: 'muted' }));
       if (away) node.append(el('div', 'Same list price for all incomes. Aid may lower what you pay.', { class: 'same' }));
     }
     var withSavings = savingsLine(c);
@@ -493,7 +529,7 @@
     if (!c.public && c.tuitionIn === c.tuitionOut) rows.splice(0, 2, ['Tuition and fees', money(c.tuitionIn)]);
     node.append(facts(away && noHome() ? rows.slice(2) : rows));
     if (major) {
-      var box = el('details');
+      var box = section(major + c.id);
       box.append(el('summary', major + ': programs'), programList(c, major));
       node.append(box);
     }
@@ -513,7 +549,13 @@
   }
 
   function render() {
-    var list = shown.filter(matches).sort(compareBy($('sort').value));
+    var found = shown.filter(matches);
+    var byGraduation = $('sort').value === 'graduation';
+    var guard = byGraduation && !$('small').checked && !$('search').value.trim();  // a search by name finds any size
+    var list = found.filter(function (c) { return !guard || c.students === null || c.students >= 500; })
+      .sort(compareBy($('sort').value));
+    var hidden = found.length - list.length;
+    $('small-row').hidden = !byGraduation || !found.length;
     $('major-hint').hidden = !$('major').value;
     var other = shown.length > 0 && (noHome() || severalStates() || states[0] !== $('home').value);
     $('oos').hidden = !other;
@@ -527,7 +569,8 @@
     $('more').textContent = 'Show more (' + (list.length - limit).toLocaleString() + ' left)';
     $('count').textContent = waiting() ? 'Choose a major to search every state, or pick one or more states to begin.'
       : loaded !== null && !shown.length ? 'Loading…'
-      : list.length ? list.length.toLocaleString() + ' colleges' : 'No colleges match these filters.';
+      : (list.length ? list.length.toLocaleString() + (list.length === 1 ? ' college' : ' colleges') : 'No colleges match these filters.') +
+        (hidden ? ' (' + hidden.toLocaleString() + ' under 500 students hidden)' : '');
     // Say why the income menu has no effect, instead of letting it look broken.
     var away = list.filter(outOfState).length;
     var none = list.length > 0 && away === list.length;
@@ -666,7 +709,7 @@
     if (c.sticker !== null) most = Math.max(price, Math.min(most, c.sticker));
     if (most <= price) return null;
     var box = el('div', null, { class: 'with-savings' });
-    box.append(el('div', 'Your savings could add ' + (lowIncome() ? '$0 to ' : 'up to ') + money(most - price) + ' a year'),
+    box.append(el('div', 'Your savings could add ' + (lowIncome() ? '$0 to ' : 'up to ') + money(most - price) + ' a year on top of this price'),
                el('small', lowIncome() ? 'At your income, savings may not count at all. Check the conditions in the savings box.'
                                        : 'Worst case, if need-based aid drops. Retirement and your home don\'t count.'));
     return box;
@@ -712,6 +755,7 @@
 
   var FILTERS = ['home', 'state', 'major', 'type', 'income', 'sort'];
   // Set every field ourselves, because some browsers refill forms after a refresh.
+  var homeChip = null;  // a state added for the family because they chose where they live
   function reset() {
     $('search').value = '';
     states = [];
@@ -719,6 +763,9 @@
     $('money-form').reset();
     showMoney();
     FILTERS.forEach(function (id) { $(id).selectedIndex = 0; });
+    $('small').checked = false;
+    opened = {};
+    homeChip = null;
   }
   reset();
   // A page restored by the back button keeps its old contents, so load it afresh.
@@ -777,11 +824,19 @@
       : shown.length.toLocaleString() + ' public and private non-profit colleges in ' + where;
   }
 
+  $('small').addEventListener('change', function () { limit = PAGE; render(); });
   FILTERS.concat('search').forEach(function (id) {
     $(id).addEventListener('input', function () {
       limit = PAGE;
       if (id === 'income') showMoney();
+      if (id === 'home') {
+        var home = $('home').value;
+        var ours = states.length === 1 && states[0] === homeChip;
+        if (home && (ours || waiting())) { states = [home]; homeChip = home; showChips(); }
+        else if (!home && ours) { states = []; homeChip = null; showChips(); }
+      }
       if (id === 'state') {
+        homeChip = null;
         var code = $('state').value;
         if (code && states.indexOf(code) < 0) states.push(code);
         showChips();

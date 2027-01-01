@@ -19,6 +19,8 @@ Live app: https://puspaniroula.github.io/college-planner/
 - Savings and 529 calculator (federal rules, 2027-28): shows what savings could add per year, as a worst case
 - "We live in" can be left blank to see in-state and out-of-state tuition
 - Accounting as its own major choice; city and college name suggestions; "Clear all"
+- Acceptance rate and number of students on each card; short names such as "Mizzou" work in search
+- The graduation sort leaves out colleges under 500 students unless you include them
 - A rank by graduation rate among same-length colleges in the state (our own, not an official ranking)
 - Works on phone and desktop screens
 
